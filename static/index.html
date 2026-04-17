@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IT Self-Service Portal</title>
+  <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">IT<span>/</span>PORTAL</div>
+  <div class="lang-switcher">
+    <button class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button>
+    <button class="lang-btn" data-lang="es" onclick="setLang('es')">ES</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav>
+    <button class="active" onclick="switchTab('fw-check')" data-i18n="tab_fw_check">Connectivity Check</button>
+    <button onclick="switchTab('fw-object')" data-i18n="tab_fw_object">Object Lookup</button>
+    <button onclick="switchTab('logs')" data-i18n="tab_logs">Log Query</button>
+  </nav>
+
+  <main>
+
+    <!-- ── Tab: Connectivity Check ── -->
+    <div id="tab-fw-check" class="tab-panel active">
+      <p class="section-title" data-i18n="section_fw_check">Firewall · Connectivity Check</p>
+      <div class="card">
+        <div class="field-row">
+          <div>
+            <label data-i18n="label_src_ip">Source IP</label>
+            <input id="fw-src" type="text" placeholder="10.0.1.5" value="10.0.1.5">
+          </div>
+          <div>
+            <label data-i18n="label_dst_ip">Destination IP</label>
+            <input id="fw-dst" type="text" placeholder="10.0.2.10" value="10.0.2.10">
+          </div>
+          <div>
+            <label data-i18n="label_port">Port</label>
+            <input id="fw-port" type="number" placeholder="443" value="443">
+          </div>
+          <div>
+            <label data-i18n="label_protocol">Protocol</label>
+            <select id="fw-proto">
+              <option value="tcp">TCP</option>
+              <option value="udp">UDP</option>
+            </select>
+          </div>
+        </div>
+        <button class="run-btn"
+          hx-post="/api/firewall/check"
+          hx-vals="js:{src: document.getElementById('fw-src').value, dst: document.getElementById('fw-dst').value, port: parseInt(document.getElementById('fw-port').value), protocol: document.getElementById('fw-proto').value}"
+          hx-target="#result-fw-check"
+          hx-swap="innerHTML"
+          hx-on::before-request="document.getElementById('result-fw-check').innerHTML=''"
+          hx-ext="json-enc"
+          data-i18n="btn_check">
+          Check
+        </button>
+      </div>
+      <div id="result-fw-check" class="result"></div>
+    </div>
+
+    <!-- ── Tab: Object Lookup ── -->
+    <div id="tab-fw-object" class="tab-panel">
+      <p class="section-title" data-i18n="section_fw_object">Firewall · Object Lookup</p>
+      <div class="card">
+        <div class="field-row" style="grid-template-columns: 1fr auto;">
+          <div>
+            <label data-i18n="label_ip_host">IP Address or Hostname</label>
+            <input id="obj-query" type="text" placeholder="10.0.2.10" value="10.0.2.10">
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="run-btn"
+              hx-post="/api/firewall/object"
+              hx-vals="js:{query: document.getElementById('obj-query').value}"
+              hx-target="#result-fw-object"
+              hx-swap="innerHTML"
+              hx-ext="json-enc"
+              data-i18n="btn_search">
+              Search
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="result-fw-object" class="result"></div>
+    </div>
+
+    <!-- ── Tab: Log Query ── -->
+    <div id="tab-logs" class="tab-panel">
+      <p class="section-title" data-i18n="section_logs">Log · Self-Service Query</p>
+      <div class="card">
+        <div class="field-row">
+          <div>
+            <label data-i18n="label_log_type">Log Type</label>
+            <select id="log-type">
+              <option value="vpn" data-i18n="opt_vpn">VPN Logins</option>
+              <option value="auth" data-i18n="opt_auth">AD Authentication</option>
+              <option value="dns" data-i18n="opt_dns">DNS Queries</option>
+            </select>
+          </div>
+          <div>
+            <label data-i18n="label_user_host">User / Hostname</label>
+            <input id="log-target" type="text" placeholder="max.muster or host-01" value="max.muster">
+          </div>
+          <div>
+            <label data-i18n="label_timeframe">Timeframe (Days)</label>
+            <select id="log-days">
+              <option value="1" data-i18n="opt_1day">1 Day</option>
+              <option value="7" selected data-i18n="opt_7days">7 Days</option>
+              <option value="30" data-i18n="opt_30days">30 Days</option>
+            </select>
+          </div>
+        </div>
+        <button class="run-btn"
+          hx-post="/api/logs/query"
+          hx-vals="js:{type: document.getElementById('log-type').value, target: document.getElementById('log-target').value, days: parseInt(document.getElementById('log-days').value)}"
+          hx-target="#result-logs"
+          hx-swap="innerHTML"
+          hx-ext="json-enc"
+          data-i18n="btn_query">
+          Query
+        </button>
+      </div>
+      <div id="result-logs" class="result"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- htmx json-enc extension -->
+<script src="https://unpkg.com/htmx.org/dist/ext/json-enc.js"></script>
+
+<script>
+  // ── Translations ───────────────────────────────────────────────────────────
+  const translations = {
+    en: {
+      tab_fw_check:     "Connectivity Check",
+      tab_fw_object:    "Object Lookup",
+      tab_logs:         "Log Query",
+      section_fw_check: "Firewall · Connectivity Check",
+      section_fw_object:"Firewall · Object Lookup",
+      section_logs:     "Log · Self-Service Query",
+      label_src_ip:     "Source IP",
+      label_dst_ip:     "Destination IP",
+      label_port:       "Port",
+      label_protocol:   "Protocol",
+      label_ip_host:    "IP Address or Hostname",
+      label_log_type:   "Log Type",
+      label_user_host:  "User / Hostname",
+      label_timeframe:  "Timeframe (Days)",
+      btn_check:        "Check",
+      btn_search:       "Search",
+      btn_query:        "Query",
+      opt_vpn:          "VPN Logins",
+      opt_auth:         "AD Authentication",
+      opt_dns:          "DNS Queries",
+      opt_1day:         "1 Day",
+      opt_7days:        "7 Days",
+      opt_30days:       "30 Days",
+      not_found:        "No object found for",
+      allow_notice:     "Connection is allowed – this query has been logged.",
+      deny_notice:      "Connection is blocked. To request a new rule: submit a Firewall Rule Request.",
+      object_notice:    "Object lookup has been logged.",
+      log_notice:       "This log query has been logged.",
+      found_badge:      "FOUND",
+      field_source:     "Source",
+      field_dst:        "Destination",
+      field_port_proto: "Port / Protocol",
+      field_zone:       "Zone Src → Dst",
+      field_address:    "Address",
+      field_owner:      "Owner",
+      field_last_seen:  "Last seen",
+      field_groups:     "Groups",
+      field_rules:      "Rules",
+      meta_last:        "last",
+      meta_days:        "days",
+      meta_entries:     "entries",
+    },
+    de: {
+      tab_fw_check:     "Connectivity Check",
+      tab_fw_object:    "Objekt Lookup",
+      tab_logs:         "Log Abfrage",
+      section_fw_check: "Firewall · Connectivity Check",
+      section_fw_object:"Firewall · Objekt Lookup",
+      section_logs:     "Log · Self-Service Abfrage",
+      label_src_ip:     "Source IP",
+      label_dst_ip:     "Destination IP",
+      label_port:       "Port",
+      label_protocol:   "Protokoll",
+      label_ip_host:    "IP-Adresse oder Hostname",
+      label_log_type:   "Log-Typ",
+      label_user_host:  "User / Hostname",
+      label_timeframe:  "Zeitraum (Tage)",
+      btn_check:        "Prüfen",
+      btn_search:       "Suchen",
+      btn_query:        "Abfragen",
+      opt_vpn:          "VPN Logins",
+      opt_auth:         "AD Authentifizierung",
+      opt_dns:          "DNS Abfragen",
+      opt_1day:         "1 Tag",
+      opt_7days:        "7 Tage",
+      opt_30days:       "30 Tage",
+      not_found:        "Kein Objekt gefunden für",
+      allow_notice:     "Verbindung ist erlaubt – diese Abfrage wurde geloggt.",
+      deny_notice:      "Verbindung ist geblockt. Falls eine neue Regel benötigt wird: Firewall Rule Request stellen.",
+      object_notice:    "Objekt-Lookup wurde geloggt.",
+      log_notice:       "Diese Log-Abfrage wurde protokolliert.",
+      found_badge:      "GEFUNDEN",
+      field_source:     "Source",
+      field_dst:        "Destination",
+      field_port_proto: "Port / Protokoll",
+      field_zone:       "Zone Src → Dst",
+      field_address:    "Adresse",
+      field_owner:      "Owner",
+      field_last_seen:  "Zuletzt gesehen",
+      field_groups:     "Gruppen",
+      field_rules:      "Regeln",
+      meta_last:        "letzte",
+      meta_days:        "Tage",
+      meta_entries:     "Einträge",
+    },
+    es: {
+      tab_fw_check:     "Verificación de Conectividad",
+      tab_fw_object:    "Búsqueda de Objeto",
+      tab_logs:         "Consulta de Logs",
+      section_fw_check: "Firewall · Verificación de Conectividad",
+      section_fw_object:"Firewall · Búsqueda de Objeto",
+      section_logs:     "Log · Consulta de Autoservicio",
+      label_src_ip:     "IP Origen",
+      label_dst_ip:     "IP Destino",
+      label_port:       "Puerto",
+      label_protocol:   "Protocolo",
+      label_ip_host:    "Dirección IP o Hostname",
+      label_log_type:   "Tipo de Log",
+      label_user_host:  "Usuario / Hostname",
+      label_timeframe:  "Período (Días)",
+      btn_check:        "Verificar",
+      btn_search:       "Buscar",
+      btn_query:        "Consultar",
+      opt_vpn:          "Logins VPN",
+      opt_auth:         "Autenticación AD",
+      opt_dns:          "Consultas DNS",
+      opt_1day:         "1 Día",
+      opt_7days:        "7 Días",
+      opt_30days:       "30 Días",
+      not_found:        "Ningún objeto encontrado para",
+      allow_notice:     "La conexión está permitida – esta consulta ha sido registrada.",
+      deny_notice:      "La conexión está bloqueada. Para solicitar una nueva regla: envíe una solicitud de regla de Firewall.",
+      object_notice:    "La búsqueda de objeto ha sido registrada.",
+      log_notice:       "Esta consulta de log ha sido registrada.",
+      found_badge:      "ENCONTRADO",
+      field_source:     "Origen",
+      field_dst:        "Destino",
+      field_port_proto: "Puerto / Protocolo",
+      field_zone:       "Zona Origen → Destino",
+      field_address:    "Dirección",
+      field_owner:      "Responsable",
+      field_last_seen:  "Última vez visto",
+      field_groups:     "Grupos",
+      field_rules:      "Reglas",
+      meta_last:        "últimos",
+      meta_days:        "días",
+      meta_entries:     "entradas",
+    },
+  };
+
+  let currentLang = 'en';
+
+  function t(key) {
+    return translations[currentLang][key] || translations['en'][key] || key;
+  }
+
+  function setLang(lang) {
+    currentLang = lang;
+    document.documentElement.lang = lang;
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.lang === lang);
+    });
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      el.textContent = t(el.dataset.i18n);
+    });
+  }
+
+  // ── Tab switching ──────────────────────────────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // ── Render results after htmx response ────────────────────────────────────
+  document.body.addEventListener('htmx:afterRequest', function(evt) {
+    const resp = evt.detail.xhr.response;
+    if (!resp) return;
+    let data;
+    try { data = JSON.parse(resp); } catch(e) { return; }
+
+    const target = evt.detail.target;
+
+    if (target.id === 'result-fw-check')   renderFwCheck(data, target);
+    if (target.id === 'result-fw-object')  renderFwObject(data, target);
+    if (target.id === 'result-logs')       renderLogs(data, target);
+  });
+
+  // ── Firewall Check Result ──────────────────────────────────────────────────
+  function renderFwCheck(data, el) {
+    const isAllow = data.action === 'allow';
+    el.innerHTML = `
+      <div class="result-card">
+        <div class="result-header">
+          <span class="badge ${isAllow ? 'allow' : 'deny'}">${data.action}</span>
+          <span class="result-rule">${data.rule_name}</span>
+          <span class="result-meta">${data.checked_at.replace('T',' ').slice(0,19)}</span>
+        </div>
+        <div class="result-body">
+          <div class="kv-grid">
+            <span class="kv-key">${t('field_source')}</span>
+            <span class="kv-val">${data.src}</span>
+            <span class="kv-key">${t('field_dst')}</span>
+            <span class="kv-val">${data.dst}</span>
+            <span class="kv-key">${t('field_port_proto')}</span>
+            <span class="kv-val">${data.port} / ${data.protocol.toUpperCase()}</span>
+            <span class="kv-key">${t('field_zone')}</span>
+            <span class="kv-val">${data.zone_src} → ${data.zone_dst}</span>
+          </div>
+        </div>
+      </div>
+      <div class="audit-notice">${isAllow ? t('allow_notice') : t('deny_notice')}</div>`;
+  }
+
+  // ── Object Lookup Result ───────────────────────────────────────────────────
+  function renderFwObject(data, el) {
+    if (!data.found) {
+      el.innerHTML = `<div class="result-card"><div class="result-body"><span class="kv-val">${t('not_found')}: ${data.query}</span></div></div>`;
+      return;
+    }
+    const groups = data.groups.map(group => `<span class="tag">${group}</span>`).join('');
+    const rules = data.rules_referencing.map(rule =>
+      `<span class="kv-val"><span class="badge ${rule.action}" style="margin-right:0.5rem">${rule.action}</span>${rule.name}</span>`
+    ).join('<br style="margin:0.3rem 0">');
+
+    el.innerHTML = `
+      <div class="result-card">
+        <div class="result-header">
+          <span class="badge info">${t('found_badge')}</span>
+          <span class="result-rule">${data.object_name}</span>
+          <span class="result-meta">${data.address}</span>
+        </div>
+        <div class="result-body">
+          <div class="kv-grid">
+            <span class="kv-key">${t('field_address')}</span>
+            <span class="kv-val">${data.address}</span>
+            <span class="kv-key">${t('field_owner')}</span>
+            <span class="kv-val">${data.owner}</span>
+            <span class="kv-key">${t('field_last_seen')}</span>
+            <span class="kv-val">${data.last_seen}</span>
+            <span class="kv-key">${t('field_groups')}</span>
+            <span class="kv-val">${groups}</span>
+            <span class="kv-key">${t('field_rules')}</span>
+            <div>${rules}</div>
+          </div>
+        </div>
+      </div>
+      <div class="audit-notice">${t('object_notice')}</div>`;
+  }
+
+  // ── Log Result ─────────────────────────────────────────────────────────────
+  function renderLogs(data, el) {
+    const cols = data.type === 'dns'
+      ? ['ts', 'event', 'host', 'query', 'response']
+      : ['ts', 'event', 'user', 'src_ip', 'status'];
+
+    const headers = cols.map(col => `<th>${col}</th>`).join('');
+    const rows = data.entries.map(entry => `
+      <tr>
+        ${cols.map(col => {
+          let val = entry[col] || '—';
+          let cls = '';
+          if (col === 'status') cls = val === 'success' ? 'status-ok' : 'status-fail';
+          return `<td class="${cls}">${val}</td>`;
+        }).join('')}
+      </tr>`).join('');
+
+    el.innerHTML = `
+      <div class="result-card">
+        <div class="result-header">
+          <span class="badge info">${data.type.toUpperCase()}</span>
+          <span class="result-rule">${data.target}</span>
+          <span class="result-meta">${t('meta_last')} ${data.days} ${t('meta_days')} · ${data.count} ${t('meta_entries')}</span>
+        </div>
+        <div class="result-body" style="padding:0">
+          <table class="log-table">
+            <thead><tr>${headers}</tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="audit-notice">${t('log_notice')}</div>`;
+  }
+</script>
+</body>
+</html>
