@@ -350,6 +350,13 @@
     });
   }
 
+  // ── Submit on Enter ───────────────────────────────────────────────────────
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && e.target.matches('input')) {
+      e.target.closest('.card').querySelector('.run-btn').click();
+    }
+  });
+
   // ── Tab switching ──────────────────────────────────────────────────────────
   function lookupGroup(name) {
     document.getElementById('grp-name').value = name;
