@@ -23,6 +23,7 @@
     <button class="active" onclick="switchTab('fw-check')" data-i18n="tab_fw_check">Connectivity Check</button>
     <button onclick="switchTab('fw-object')" data-i18n="tab_fw_object">Object Lookup</button>
     <button onclick="switchTab('logs')" data-i18n="tab_logs">Log Query</button>
+    <button onclick="switchTab('fw-group')" data-i18n="tab_fw_group">Group Lookup</button>
   </nav>
 
   <main>
@@ -130,8 +131,34 @@
       <div id="result-logs" class="result"></div>
     </div>
 
+    <!-- ── Tab: Group Lookup ── -->
+    <div id="tab-fw-group" class="tab-panel">
+      <p class="section-title" data-i18n="section_fw_group">Firewall · Group Lookup</p>
+      <div class="card">
+        <div class="field-row" style="grid-template-columns: 1fr auto;">
+          <div>
+            <label data-i18n="label_group_name">Group Name</label>
+            <input id="grp-name" type="text" placeholder="GRP-APP-SERVERS" value="GRP-APP-SERVERS">
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="run-btn"
+              hx-post="/api/firewall/group"
+              hx-vals="js:{group_name: document.getElementById('grp-name').value}"
+              hx-target="#result-fw-group"
+              hx-swap="innerHTML"
+              hx-ext="json-enc"
+              data-i18n="btn_search">
+              Search
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="result-fw-group" class="result"></div>
+    </div>
+
   </main>
 </div>
+
 
 <!-- htmx json-enc extension -->
 <script src="https://unpkg.com/htmx.org/dist/ext/json-enc.js"></script>
@@ -163,6 +190,18 @@
       opt_1day:         "1 Day",
       opt_7days:        "7 Days",
       opt_30days:       "30 Days",
+      tab_fw_group:     "Group Lookup",
+      section_fw_group: "Firewall · Group Lookup",
+      label_group_name: "Group Name",
+      field_type:       "Type",
+      field_description:"Description",
+      field_tags:       "Tags",
+      field_members:    "Members",
+      field_member_name:"Name",
+      field_member_type:"Type",
+      field_member_value:"Value",
+      group_notice:     "Group lookup has been logged.",
+      group_not_found:  "No group found for",
       not_found:        "No object found for",
       allow_notice:     "Connection is allowed – this query has been logged.",
       deny_notice:      "Connection is blocked. To request a new rule: submit a Firewall Rule Request.",
@@ -206,6 +245,18 @@
       opt_1day:         "1 Tag",
       opt_7days:        "7 Tage",
       opt_30days:       "30 Tage",
+      tab_fw_group:     "Gruppen Lookup",
+      section_fw_group: "Firewall · Gruppen Lookup",
+      label_group_name: "Gruppenname",
+      field_type:       "Typ",
+      field_description:"Beschreibung",
+      field_tags:       "Tags",
+      field_members:    "Mitglieder",
+      field_member_name:"Name",
+      field_member_type:"Typ",
+      field_member_value:"Wert",
+      group_notice:     "Gruppen-Lookup wurde geloggt.",
+      group_not_found:  "Keine Gruppe gefunden für",
       not_found:        "Kein Objekt gefunden für",
       allow_notice:     "Verbindung ist erlaubt – diese Abfrage wurde geloggt.",
       deny_notice:      "Verbindung ist geblockt. Falls eine neue Regel benötigt wird: Firewall Rule Request stellen.",
@@ -249,6 +300,18 @@
       opt_1day:         "1 Día",
       opt_7days:        "7 Días",
       opt_30days:       "30 Días",
+      tab_fw_group:     "Búsqueda de Grupo",
+      section_fw_group: "Firewall · Búsqueda de Grupo",
+      label_group_name: "Nombre de Grupo",
+      field_type:       "Tipo",
+      field_description:"Descripción",
+      field_tags:       "Etiquetas",
+      field_members:    "Miembros",
+      field_member_name:"Nombre",
+      field_member_type:"Tipo",
+      field_member_value:"Valor",
+      group_notice:     "La búsqueda de grupo ha sido registrada.",
+      group_not_found:  "Ningún grupo encontrado para",
       not_found:        "Ningún objeto encontrado para",
       allow_notice:     "La conexión está permitida – esta consulta ha sido registrada.",
       deny_notice:      "La conexión está bloqueada. Para solicitar una nueva regla: envíe una solicitud de regla de Firewall.",
@@ -288,6 +351,15 @@
   }
 
   // ── Tab switching ──────────────────────────────────────────────────────────
+  function lookupGroup(name) {
+    document.getElementById('grp-name').value = name;
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+    document.getElementById('tab-fw-group').classList.add('active');
+    document.querySelector('nav button[data-i18n="tab_fw_group"]').classList.add('active');
+    htmx.trigger(document.querySelector('#tab-fw-group .run-btn'), 'click');
+  }
+
   function switchTab(name) {
     document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
     document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
@@ -307,6 +379,7 @@
     if (target.id === 'result-fw-check')   renderFwCheck(data, target);
     if (target.id === 'result-fw-object')  renderFwObject(data, target);
     if (target.id === 'result-logs')       renderLogs(data, target);
+    if (target.id === 'result-fw-group')   renderFwGroup(data, target);
   });
 
   // ── Firewall Check Result ──────────────────────────────────────────────────
@@ -369,6 +442,55 @@
         </div>
       </div>
       <div class="audit-notice">${t('object_notice')}</div>`;
+  }
+
+  // ── Group Lookup Result ────────────────────────────────────────────────────
+  function renderFwGroup(data, el) {
+    if (!data.found) {
+      el.innerHTML = `<div class="result-card"><div class="result-body"><span class="kv-val">${t('group_not_found')}: ${data.group_name}</span></div></div>`;
+      return;
+    }
+    const tags = data.tags.map(tag => `<span class="tag">${tag}</span>`).join('');
+    const memberRows = data.members.map(m => `
+      <tr>
+        <td>${m.type === 'group' ? `<a class="group-link" onclick="lookupGroup('${m.name}')">${m.name}</a>` : m.name}</td>
+        <td><span class="tag">${m.type}</span></td>
+        <td style="font-family:monospace">${m.value}</td>
+      </tr>`).join('');
+    const rules = data.rules_referencing.map(rule =>
+      `<span class="kv-val"><span class="badge ${rule.action}" style="margin-right:0.5rem">${rule.action}</span>${rule.name}</span>`
+    ).join('<br style="margin:0.3rem 0">');
+
+    el.innerHTML = `
+      <div class="result-card">
+        <div class="result-header">
+          <span class="badge info">${t('found_badge')}</span>
+          <span class="result-rule">${data.group_name}</span>
+          <span class="result-meta">${data.member_count} ${t('field_members').toLowerCase()}</span>
+        </div>
+        <div class="result-body">
+          <div class="kv-grid">
+            <span class="kv-key">${t('field_type')}</span>
+            <span class="kv-val">${data.type}</span>
+            <span class="kv-key">${t('field_description')}</span>
+            <span class="kv-val">${data.description}</span>
+            <span class="kv-key">${t('field_tags')}</span>
+            <span class="kv-val">${tags}</span>
+            <span class="kv-key">${t('field_rules')}</span>
+            <div>${rules}</div>
+          </div>
+          <p class="kv-key" style="margin:1rem 0 0.5rem">${t('field_members')}</p>
+          <table class="log-table">
+            <thead><tr>
+              <th>${t('field_member_name')}</th>
+              <th>${t('field_member_type')}</th>
+              <th>${t('field_member_value')}</th>
+            </tr></thead>
+            <tbody>${memberRows}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="audit-notice">${t('group_notice')}</div>`;
   }
 
   // ── Log Result ─────────────────────────────────────────────────────────────
