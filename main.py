@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+from typing import Annotated
+
+from fastapi import Body, FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -29,6 +31,78 @@ class LogRequest(BaseModel):
     days: int = 7
 
 
+class GroupLookupRequest(BaseModel):
+    group_name: str
+
+
+# ─── Response Models ───────────────────────────────────────────────────────────
+
+
+class RuleRef(BaseModel):
+    name: str
+    action: str
+
+
+class ConnectivityResponse(BaseModel):
+    src: str
+    dst: str
+    port: int
+    protocol: str
+    action: str
+    rule_name: str
+    zone_src: str
+    zone_dst: str
+    checked_at: str
+
+
+class ObjectLookupResponse(BaseModel):
+    query: str
+    found: bool
+    object_name: str | None = None
+    address: str | None = None
+    groups: list[str] = []
+    rules_referencing: list[RuleRef] = []
+    owner: str | None = None
+    last_seen: str | None = None
+
+
+class GroupMember(BaseModel):
+    name: str
+    type: str
+    value: str
+
+
+class GroupLookupResponse(BaseModel):
+    group_name: str
+    found: bool
+    type: str | None = None
+    description: str | None = None
+    tags: list[str] = []
+    members: list[GroupMember] = []
+    rules_referencing: list[RuleRef] = []
+    member_count: int = 0
+
+
+class LogEntry(BaseModel):
+    ts: str
+    event: str
+    user: str | None = None
+    src_ip: str | None = None
+    status: str | None = None
+    host: str | None = None
+    query: str | None = None
+    response: str | None = None
+
+
+class LogResponse(BaseModel):
+    type: str
+    target: str
+    days: int
+    count: int
+    entries: list[LogEntry]
+    query_logged: bool
+
+
 # ─── Root ───────────────────────────────────────────────────────────────────────
 
 
@@ -41,8 +115,21 @@ async def root():
 # ─── Phase 1: Firewall Connectivity Check ──────────────────────────────────────
 
 
-@app.post("/api/firewall/check")
-async def check_connectivity(req: ConnectivityRequest):
+@app.post("/api/firewall/check", response_model=ConnectivityResponse)
+async def check_connectivity(req: Annotated[ConnectivityRequest, Body(openapi_examples={
+    "https": {
+        "summary": "HTTPS – LAN to DMZ",
+        "value": {"src": "10.0.1.5", "dst": "10.0.2.10", "port": 443, "protocol": "tcp"},
+    },
+    "ssh": {
+        "summary": "SSH – admin jump",
+        "value": {"src": "10.0.0.10", "dst": "10.0.5.20", "port": 22, "protocol": "tcp"},
+    },
+    "dns_udp": {
+        "summary": "DNS – UDP",
+        "value": {"src": "10.0.1.5", "dst": "8.8.8.8", "port": 53, "protocol": "udp"},
+    },
+})]):
     """
     TODO: Replace mock with real firewall API call.
     Example for Palo Alto Panorama:
@@ -81,35 +168,135 @@ async def check_connectivity(req: ConnectivityRequest):
 # ─── Phase 1: Firewall Object Lookup ───────────────────────────────────────────
 
 
-@app.post("/api/firewall/object")
-async def object_lookup(req: ObjectLookupRequest):
+@app.post("/api/firewall/object", response_model=ObjectLookupResponse)
+async def object_lookup(req: Annotated[ObjectLookupRequest, Body(openapi_examples={
+    "by_ip":      {"summary": "Lookup by IP",       "value": {"query": "10.0.2.10"}},
+    "by_hostname":{"summary": "Lookup by hostname", "value": {"query": "app-server-01.corp"}},
+    "dmz_host":   {"summary": "DMZ host",           "value": {"query": "10.0.5.12"}},
+})]):
     """
     TODO: Replace mock with real IPAM/Firewall API.
     Example for NetBox:
         nb = pynetbox.api(NETBOX_URL, token=NETBOX_TOKEN)
-        ip = nb.ipam.ip_addresses.get(address=req.query)
+        ip = nb.ipam.ip_addresses.get(address=query)
     """
     # --- MOCK ---
+    known_objects = {
+        "10.0.2.10": {
+            "object_name": "HOST-10-0-2-10",
+            "address": "10.0.2.10",
+            "groups": ["GRP-APP-SERVERS", "GRP-DMZ-HOSTS"],
+            "rules_referencing": [
+                {"name": "ALLOW-APP-TO-DB", "action": "allow"},
+                {"name": "ALLOW-LB-TO-APP", "action": "allow"},
+            ],
+            "owner": "Team Infrastruktur",
+            "last_seen": "2025-04-10",
+        },
+        "app-server-01.corp": {
+            "object_name": "HOST-APP-SERVER-01",
+            "address": "10.0.5.10",
+            "groups": ["GRP-APP-SERVERS"],
+            "rules_referencing": [
+                {"name": "ALLOW-LB-TO-APP", "action": "allow"},
+            ],
+            "owner": "Team Backend",
+            "last_seen": "2025-04-14",
+        },
+        "10.0.5.12": {
+            "object_name": "HOST-10-0-5-12",
+            "address": "10.0.5.12",
+            "groups": ["GRP-APP-SERVERS", "GRP-DMZ-HOSTS"],
+            "rules_referencing": [
+                {"name": "ALLOW-APP-TO-DB",   "action": "allow"},
+                {"name": "BLOCK-INTERNET-IN", "action": "deny"},
+            ],
+            "owner": "Team Infrastruktur",
+            "last_seen": "2025-04-12",
+        },
+    }
+    obj = known_objects.get(req.query)
+    if not obj:
+        return {"query": req.query, "found": False}
+    return {"query": req.query, "found": True, **obj}
+
+
+# ─── Phase 2: Firewall Group Lookup ───────────────────────────────────────────
+
+
+@app.post("/api/firewall/group", response_model=GroupLookupResponse)
+async def group_lookup(req: Annotated[GroupLookupRequest, Body(openapi_examples={
+    "app_servers": {"summary": "Application server group", "value": {"group_name": "GRP-APP-SERVERS"}},
+    "dmz_hosts":   {"summary": "All DMZ hosts",            "value": {"group_name": "GRP-DMZ-HOSTS"}},
+    "not_found":   {"summary": "Unknown group",            "value": {"group_name": "GRP-UNKNOWN"}},
+})]):
+    """
+    TODO: Replace mock with real firewall API call.
+    Example for Palo Alto Panorama:
+        client = PanoramaClient(host=PANORAMA_HOST, api_key=API_KEY)
+        group = client.get_address_group(name=group_name)
+    """
+    # --- MOCK ---
+    known_groups = {
+        "GRP-APP-SERVERS": {
+            "type": "address-group",
+            "description": "All application-tier servers in DMZ",
+            "tags": ["dmz", "app-tier"],
+            "members": [
+                {"name": "HOST-10-0-5-10", "type": "host",    "value": "10.0.5.10"},
+                {"name": "HOST-10-0-5-11", "type": "host",    "value": "10.0.5.11"},
+                {"name": "HOST-10-0-5-12", "type": "host",    "value": "10.0.5.12"},
+                {"name": "NET-APP-RANGE",  "type": "range",   "value": "10.0.5.20-10.0.5.30"},
+            ],
+            "rules_referencing": [
+                {"name": "ALLOW-LB-TO-APP",  "action": "allow"},
+                {"name": "ALLOW-APP-TO-DB",  "action": "allow"},
+                {"name": "BLOCK-INTERNET-IN","action": "deny"},
+            ],
+        },
+        "GRP-DMZ-HOSTS": {
+            "type": "address-group",
+            "description": "All hosts in the DMZ segment",
+            "tags": ["dmz"],
+            "members": [
+                {"name": "GRP-APP-SERVERS",  "type": "group",   "value": "(nested group)"},
+                {"name": "HOST-10-0-5-50",   "type": "host",    "value": "10.0.5.50"},
+                {"name": "NET-DMZ",          "type": "network", "value": "10.0.5.0/24"},
+            ],
+            "rules_referencing": [
+                {"name": "ALLOW-MGMT-TO-DMZ", "action": "allow"},
+            ],
+        },
+    }
+    grp = known_groups.get(req.group_name.upper())
+    if not grp:
+        return {"group_name": req.group_name, "found": False}
     return {
-        "query": req.query,
+        "group_name": req.group_name.upper(),
         "found": True,
-        "object_name": f"HOST-{req.query.replace('.', '-')}",
-        "address": req.query,
-        "groups": ["GRP-APP-SERVERS", "GRP-DMZ-HOSTS"],
-        "rules_referencing": [
-            {"name": "ALLOW-APP-TO-DB", "action": "allow"},
-            {"name": "ALLOW-LB-TO-APP", "action": "allow"},
-        ],
-        "owner": "Team Infrastruktur",
-        "last_seen": "2025-04-10",
+        **grp,
+        "member_count": len(grp["members"]),
     }
 
 
 # ─── Phase 1: Log Self-Service ──────────────────────────────────────────────────
 
 
-@app.post("/api/logs/query")
-async def query_logs(req: LogRequest):
+@app.post("/api/logs/query", response_model=LogResponse)
+async def query_logs(req: Annotated[LogRequest, Body(openapi_examples={
+    "vpn": {
+        "summary": "VPN logins – last 7 days",
+        "value": {"type": "vpn", "target": "max.muster", "days": 7},
+    },
+    "auth": {
+        "summary": "AD auth failures – last day",
+        "value": {"type": "auth", "target": "jane.doe", "days": 1},
+    },
+    "dns": {
+        "summary": "DNS queries – last 30 days",
+        "value": {"type": "dns", "target": "host-db-01", "days": 30},
+    },
+})]):
     """
     TODO: Replace mock with real Splunk/Elastic saved search call.
     Example for Splunk:
