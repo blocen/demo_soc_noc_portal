@@ -323,6 +323,14 @@ button.run-btn.htmx-request { opacity: 0.6; pointer-events: none; }
   color: var(--yellow);
 }
 
+/* ── Group member link ── */
+a.group-link {
+  color: var(--blue);
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+a.group-link:hover { color: var(--fg); }
+
 /* ── Loading indicator ── */
 .htmx-indicator {
   display: none;
