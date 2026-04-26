@@ -12,28 +12,31 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-Access at `http://localhost:8000`. No build step — frontend files are served as-is from `static/`.
+Access at `http://localhost:8000`. Interactive API docs (Swagger UI with pre-populated examples) at `http://localhost:8000/docs`. No build step — frontend files are served as-is from `static/`.
 
 ## Architecture
 
-**Backend** (`main.py`): Single-file FastAPI app with three endpoints:
-- `POST /api/firewall/check` — firewall connectivity check (src IP → dst IP:port)
+**Backend** (`main.py`): Single-file FastAPI app with four endpoints:
+- `POST /api/firewall/check` — connectivity policy check (src IP → dst IP:port)
 - `POST /api/firewall/object` — IPAM/object lookup by IP or hostname
+- `POST /api/firewall/group` — address-group membership and rule references lookup
 - `POST /api/logs/query` — self-service log queries (VPN, AD auth, DNS)
 
-All three endpoints currently return **mock data** with `# TODO` markers indicating where to wire in real backends (Panorama, NetBox/Infoblox, Splunk/Elasticsearch).
+All endpoints return **mock data** with `# TODO` markers for real backend wiring.
 
-**Frontend** (`static/index.html`): Single-page app with three tabs. Uses **htmx** (with the `json-enc` extension for JSON request bodies) to POST to the API. Responses are JSON; client-side JavaScript functions (`renderFwCheck`, `renderFwObject`, `renderLogs`) transform them into HTML and insert into the DOM. No frontend framework, no build step.
+**Frontend** (`static/index.html`): Single-page app with four tabs. Uses **htmx** (with the `json-enc` extension) to POST JSON to the API. Responses are JSON — *not* HTML fragments. An `htmx:afterRequest` event listener parses each response and dispatches to the matching render function (`renderFwCheck`, `renderFwObject`, `renderFwGroup`, `renderLogs`), which build HTML via template strings and inject into the result `<div>`. No frontend framework, no build step.
 
 **i18n**: Translations are embedded as a JS object in `index.html`. Elements carry `data-i18n` attributes; language switching iterates the DOM at runtime. Supported: English, German, Spanish.
+
+**Cross-tab linking**: `lookupGroup(name)` in `index.html` switches to the Group Lookup tab, pre-fills the input, and fires the query programmatically. Group member cells rendered by `renderFwObject` and `renderFwGroup` call this function to let users drill into nested groups.
 
 ## Extending with New Use Cases
 
 To add a new tab:
-1. Add a Pydantic request model and `POST /api/...` endpoint in `main.py`
+1. Add Pydantic request/response models and a `POST /api/...` endpoint in `main.py`
 2. Add a tab entry in the sidebar nav in `index.html`
-3. Add a form section and a `render*()` JS function for the response
-4. Add i18n keys for the new tab to all three language objects
+3. Add a form section, a `render*()` JS function, and wire it into the `htmx:afterRequest` listener (match on `event.detail.pathInfo.requestPath`)
+4. Add i18n keys for the new tab to all three language objects (`en`, `de`, `es`)
 
 ## Real Backend Integration Points
 
