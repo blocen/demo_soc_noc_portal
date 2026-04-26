@@ -81,6 +81,7 @@ class GroupLookupResponse(BaseModel):
     members: list[GroupMember] = []
     rules_referencing: list[RuleRef] = []
     member_count: int = 0
+    parent_groups: list[str] = []
 
 
 class LogEntry(BaseModel):
@@ -271,11 +272,16 @@ async def group_lookup(req: Annotated[GroupLookupRequest, Body(openapi_examples=
     grp = known_groups.get(req.group_name.upper())
     if not grp:
         return {"group_name": req.group_name, "found": False}
+    parent_groups = [
+        g_name for g_name, g_data in known_groups.items()
+        if any(m["name"] == req.group_name.upper() and m["type"] == "group" for m in g_data["members"])
+    ]
     return {
         "group_name": req.group_name.upper(),
         "found": True,
         **grp,
         "member_count": len(grp["members"]),
+        "parent_groups": parent_groups,
     }
 
 

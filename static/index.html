@@ -34,7 +34,7 @@
       <p class="section-title" data-i18n="section_fw_check">Firewall · Connectivity Check</p>
       <div class="card">
         <div style="display:flex; align-items:flex-end; gap:1rem;">
-          <div class="field-row" style="flex:1; margin-bottom:0;">
+          <div class="field-row" style="flex:1; margin-bottom:0; grid-template-columns:repeat(4,1fr);">
             <div>
               <label data-i18n="label_src_ip">Source IP</label>
               <input id="fw-src" type="text" placeholder="10.0.1.5" value="10.0.1.5">
@@ -104,7 +104,7 @@
       <p class="section-title" data-i18n="section_logs">Log · Self-Service Query</p>
       <div class="card">
         <div style="display:flex; align-items:flex-end; gap:1rem;">
-          <div class="field-row" style="flex:1; margin-bottom:0;">
+          <div class="field-row" style="flex:1; margin-bottom:0; grid-template-columns:repeat(3,1fr);">
             <div>
               <label data-i18n="label_log_type">Log Type</label>
               <select id="log-type">
@@ -224,6 +224,7 @@
       field_member_name:"Name",
       field_member_type:"Type",
       field_member_value:"Value",
+      field_parent_groups:"Member of",
       group_notice:     "Group lookup has been logged.",
       group_not_found:  "No group found for",
       not_found:        "No object found for",
@@ -279,6 +280,7 @@
       field_member_name:"Name",
       field_member_type:"Typ",
       field_member_value:"Wert",
+      field_parent_groups:"Mitglied von",
       group_notice:     "Gruppen-Lookup wurde geloggt.",
       group_not_found:  "Keine Gruppe gefunden für",
       not_found:        "Kein Objekt gefunden für",
@@ -334,6 +336,7 @@
       field_member_name:"Nombre",
       field_member_type:"Tipo",
       field_member_value:"Valor",
+      field_parent_groups:"Miembro de",
       group_notice:     "La búsqueda de grupo ha sido registrada.",
       group_not_found:  "Ningún grupo encontrado para",
       not_found:        "Ningún objeto encontrado para",
@@ -588,6 +591,9 @@
             <span class="kv-val">${tags}</span>
             <span class="kv-key">${t('field_rules')}</span>
             <div>${rules}</div>
+            ${data.parent_groups && data.parent_groups.length ? `
+            <span class="kv-key">${t('field_parent_groups')}</span>
+            <span class="kv-val">${data.parent_groups.map(g => `<a class="group-link" onclick="lookupGroup('${g}')">${g}</a>`).join(', ')}</span>` : ''}
           </div>
           <p class="kv-key" style="margin:1rem 0 0.5rem">${t('field_members')}</p>
           <table class="log-table">
