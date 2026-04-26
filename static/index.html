@@ -12,6 +12,7 @@
 <header>
   <div class="logo">IT<span>/</span>PORTAL</div>
   <div class="lang-switcher">
+    <button id="demo-toggle" class="demo-toggle-btn" type="button" onclick="toggleDemo()" title="Toggle demo mode">DEMO</button>
     <button class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button>
     <button class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button>
     <button class="lang-btn" data-lang="es" onclick="setLang('es')">ES</button>
@@ -371,6 +372,13 @@
     document.querySelectorAll('[data-i18n]').forEach(el => {
       el.textContent = t(el.dataset.i18n);
     });
+  }
+
+  // ── Demo mode toggle ──────────────────────────────────────────────────────
+  function toggleDemo() {
+    const btn = document.getElementById('demo-toggle');
+    const on = document.body.classList.toggle('demo-mode');
+    btn.classList.toggle('active', on);
   }
 
   // ── Demo Help Overlay ─────────────────────────────────────────────────────

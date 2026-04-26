@@ -348,6 +348,24 @@ a.group-link:hover { color: var(--fg); }
   gap: 0.5rem;
 }
 
+/* ── Demo toggle ── */
+.demo-toggle-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 0.2rem 0.5rem;
+  margin-right: 0.25rem;
+  transition: color 0.15s, border-color 0.15s;
+}
+.demo-toggle-btn:hover { color: var(--text); border-color: var(--muted); }
+.demo-toggle-btn.active { color: var(--yellow); border-color: var(--yellow); }
+
 /* ── Help button ── */
 .help-btn {
   width: 26px;
@@ -361,11 +379,12 @@ a.group-link:hover { color: var(--fg); }
   font-size: 12px;
   font-weight: 600;
   flex-shrink: 0;
-  display: inline-flex;
+  display: none;
   align-items: center;
   justify-content: center;
   transition: border-color 0.15s, background 0.15s;
 }
+body.demo-mode .help-btn { display: inline-flex; }
 .help-btn:hover {
   border-color: var(--blue);
   background: rgba(88,166,255,0.08);
