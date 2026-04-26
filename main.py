@@ -1,10 +1,11 @@
-from typing import Annotated
+from pathlib import Path
+from typing import Annotated, Literal
 
 from fastapi import Body, FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
-from datetime import datetime
+from pydantic import BaseModel, Field
+from datetime import datetime, timezone
 
 app = FastAPI(title="IT Self-Service Portal")
 
@@ -17,8 +18,8 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 class ConnectivityRequest(BaseModel):
     src: str
     dst: str
-    port: int
-    protocol: str = "tcp"
+    port: int = Field(gt=0, le=65535)
+    protocol: Literal["tcp", "udp"] = "tcp"
 
 
 class ObjectLookupRequest(BaseModel):
@@ -26,9 +27,9 @@ class ObjectLookupRequest(BaseModel):
 
 
 class LogRequest(BaseModel):
-    type: str  # "vpn" | "dns" | "auth"
+    type: Literal["vpn", "dns", "auth"]
     target: str  # username or hostname
-    days: int = 7
+    days: int = Field(default=7, ge=1, le=365)
 
 
 class GroupLookupRequest(BaseModel):
@@ -107,9 +108,12 @@ class LogResponse(BaseModel):
 # ─── Root ───────────────────────────────────────────────────────────────────────
 
 
+_STATIC_DIR = Path(__file__).parent / "static"
+
+
 @app.get("/", response_class=HTMLResponse)
 async def root():
-    with open("static/index.html") as f:
+    with open(_STATIC_DIR / "index.html") as f:
         return f.read()
 
 
@@ -162,7 +166,7 @@ async def check_connectivity(req: Annotated[ConnectivityRequest, Body(openapi_ex
         "rule_name": matched["name"],
         "zone_src": matched["zone_src"],
         "zone_dst": matched["zone_dst"],
-        "checked_at": datetime.now().isoformat(),
+        "checked_at": datetime.now(timezone.utc).isoformat(),
     }
 
 
