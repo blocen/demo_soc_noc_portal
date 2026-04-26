@@ -329,24 +329,7 @@ a.group-link {
   text-decoration: underline dotted;
   cursor: pointer;
 }
-a.group-link:hover { color: var(--fg); }
-
-/* ── Loading indicator ── */
-.htmx-indicator {
-  display: none;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 12px;
-  color: var(--muted);
-  padding: 0.5rem 0;
-}
-.htmx-request .htmx-indicator { display: block; }
-
-/* ── Button row (run + help) ── */
-.btn-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
+a.group-link:hover { color: var(--bright); }
 
 /* ── Demo toggle ── */
 .demo-toggle-btn {

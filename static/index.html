@@ -21,10 +21,10 @@
 
 <div class="layout">
   <nav>
-    <button class="active" onclick="switchTab('fw-check')" data-i18n="tab_fw_check">Connectivity Check</button>
-    <button onclick="switchTab('fw-object')" data-i18n="tab_fw_object">Object Lookup</button>
-    <button onclick="switchTab('logs')" data-i18n="tab_logs">Log Query</button>
-    <button onclick="switchTab('fw-group')" data-i18n="tab_fw_group">Group Lookup</button>
+    <button class="active" onclick="switchTab('fw-check', this)" data-i18n="tab_fw_check">Connectivity Check</button>
+    <button onclick="switchTab('fw-object', this)" data-i18n="tab_fw_object">Object Lookup</button>
+    <button onclick="switchTab('logs', this)" data-i18n="tab_logs">Log Query</button>
+    <button onclick="switchTab('fw-group', this)" data-i18n="tab_fw_group">Group Lookup</button>
   </nav>
 
   <main>
@@ -88,6 +88,7 @@
               hx-vals="js:{query: document.getElementById('obj-query').value}"
               hx-target="#result-fw-object"
               hx-swap="innerHTML"
+              hx-on::before-request="document.getElementById('result-fw-object').innerHTML=''"
               hx-ext="json-enc"
               data-i18n="btn_search">
               Search
@@ -132,6 +133,7 @@
               hx-vals="js:{type: document.getElementById('log-type').value, target: document.getElementById('log-target').value, days: parseInt(document.getElementById('log-days').value)}"
               hx-target="#result-logs"
               hx-swap="innerHTML"
+              hx-on::before-request="document.getElementById('result-logs').innerHTML=''"
               hx-ext="json-enc"
               data-i18n="btn_query">
               Query
@@ -158,6 +160,7 @@
               hx-vals="js:{group_name: document.getElementById('grp-name').value}"
               hx-target="#result-fw-group"
               hx-swap="innerHTML"
+              hx-on::before-request="document.getElementById('result-fw-group').innerHTML=''"
               hx-ext="json-enc"
               data-i18n="btn_search">
               Search
@@ -185,7 +188,7 @@
 </div>
 
 <!-- htmx json-enc extension -->
-<script src="https://unpkg.com/htmx.org/dist/ext/json-enc.js"></script>
+<script src="https://unpkg.com/htmx.org@1.9.10/dist/ext/json-enc.js"></script>
 
 <script>
   // ── Translations ───────────────────────────────────────────────────────────
@@ -360,6 +363,11 @@
     },
   };
 
+  // ── HTML escaping helper (prevents XSS when real backend data flows in) ───
+  function esc(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   let currentLang = 'en';
 
   function t(key) {
@@ -463,6 +471,12 @@
     }
   });
 
+  // ── Group-link delegation (replaces unsafe inline onclick handlers) ────────
+  document.addEventListener('click', function(e) {
+    const link = e.target.closest('[data-group]');
+    if (link) lookupGroup(link.dataset.group);
+  });
+
   // ── Tab switching ──────────────────────────────────────────────────────────
   function lookupGroup(name) {
     document.getElementById('grp-name').value = name;
@@ -473,11 +487,11 @@
     htmx.trigger(document.querySelector('#tab-fw-group .run-btn'), 'click');
   }
 
-  function switchTab(name) {
+  function switchTab(name, btn) {
     document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
-    document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
     document.getElementById('tab-' + name).classList.add('active');
-    event.target.classList.add('active');
+    btn.classList.add('active');
   }
 
   // ── Render results after htmx response ────────────────────────────────────
@@ -501,20 +515,20 @@
     el.innerHTML = `
       <div class="result-card">
         <div class="result-header">
-          <span class="badge ${isAllow ? 'allow' : 'deny'}">${data.action}</span>
-          <span class="result-rule">${data.rule_name}</span>
-          <span class="result-meta">${data.checked_at.replace('T',' ').slice(0,19)}</span>
+          <span class="badge ${isAllow ? 'allow' : 'deny'}">${esc(data.action)}</span>
+          <span class="result-rule">${esc(data.rule_name)}</span>
+          <span class="result-meta">${esc(data.checked_at.replace('T',' ').slice(0,19))}</span>
         </div>
         <div class="result-body">
           <div class="kv-grid">
             <span class="kv-key">${t('field_source')}</span>
-            <span class="kv-val">${data.src}</span>
+            <span class="kv-val">${esc(data.src)}</span>
             <span class="kv-key">${t('field_dst')}</span>
-            <span class="kv-val">${data.dst}</span>
+            <span class="kv-val">${esc(data.dst)}</span>
             <span class="kv-key">${t('field_port_proto')}</span>
-            <span class="kv-val">${data.port} / ${data.protocol.toUpperCase()}</span>
+            <span class="kv-val">${esc(data.port)} / ${esc(data.protocol.toUpperCase())}</span>
             <span class="kv-key">${t('field_zone')}</span>
-            <span class="kv-val">${data.zone_src} → ${data.zone_dst}</span>
+            <span class="kv-val">${esc(data.zone_src)} → ${esc(data.zone_dst)}</span>
           </div>
         </div>
       </div>
@@ -524,29 +538,29 @@
   // ── Object Lookup Result ───────────────────────────────────────────────────
   function renderFwObject(data, el) {
     if (!data.found) {
-      el.innerHTML = `<div class="result-card"><div class="result-body"><span class="kv-val">${t('not_found')}: ${data.query}</span></div></div>`;
+      el.innerHTML = `<div class="result-card"><div class="result-body"><span class="kv-val">${t('not_found')}: ${esc(data.query)}</span></div></div>`;
       return;
     }
-    const groups = data.groups.map(group => `<span class="tag">${group}</span>`).join('');
+    const groups = data.groups.map(group => `<span class="tag">${esc(group)}</span>`).join('');
     const rules = data.rules_referencing.map(rule =>
-      `<span class="kv-val"><span class="badge ${rule.action}" style="margin-right:0.5rem">${rule.action}</span>${rule.name}</span>`
+      `<span class="kv-val"><span class="badge ${esc(rule.action)}" style="margin-right:0.5rem">${esc(rule.action)}</span>${esc(rule.name)}</span>`
     ).join('<br style="margin:0.3rem 0">');
 
     el.innerHTML = `
       <div class="result-card">
         <div class="result-header">
           <span class="badge info">${t('found_badge')}</span>
-          <span class="result-rule">${data.object_name}</span>
-          <span class="result-meta">${data.address}</span>
+          <span class="result-rule">${esc(data.object_name)}</span>
+          <span class="result-meta">${esc(data.address)}</span>
         </div>
         <div class="result-body">
           <div class="kv-grid">
             <span class="kv-key">${t('field_address')}</span>
-            <span class="kv-val">${data.address}</span>
+            <span class="kv-val">${esc(data.address)}</span>
             <span class="kv-key">${t('field_owner')}</span>
-            <span class="kv-val">${data.owner}</span>
+            <span class="kv-val">${esc(data.owner)}</span>
             <span class="kv-key">${t('field_last_seen')}</span>
-            <span class="kv-val">${data.last_seen}</span>
+            <span class="kv-val">${esc(data.last_seen)}</span>
             <span class="kv-key">${t('field_groups')}</span>
             <span class="kv-val">${groups}</span>
             <span class="kv-key">${t('field_rules')}</span>
@@ -560,40 +574,40 @@
   // ── Group Lookup Result ────────────────────────────────────────────────────
   function renderFwGroup(data, el) {
     if (!data.found) {
-      el.innerHTML = `<div class="result-card"><div class="result-body"><span class="kv-val">${t('group_not_found')}: ${data.group_name}</span></div></div>`;
+      el.innerHTML = `<div class="result-card"><div class="result-body"><span class="kv-val">${t('group_not_found')}: ${esc(data.group_name)}</span></div></div>`;
       return;
     }
-    const tags = data.tags.map(tag => `<span class="tag">${tag}</span>`).join('');
+    const tags = data.tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join('');
     const memberRows = data.members.map(m => `
       <tr>
-        <td>${m.type === 'group' ? `<a class="group-link" onclick="lookupGroup('${m.name}')">${m.name}</a>` : m.name}</td>
-        <td><span class="tag">${m.type}</span></td>
-        <td style="font-family:monospace">${m.value}</td>
+        <td>${m.type === 'group' ? `<a class="group-link" data-group="${esc(m.name)}">${esc(m.name)}</a>` : esc(m.name)}</td>
+        <td><span class="tag">${esc(m.type)}</span></td>
+        <td style="font-family:monospace">${esc(m.value)}</td>
       </tr>`).join('');
     const rules = data.rules_referencing.map(rule =>
-      `<span class="kv-val"><span class="badge ${rule.action}" style="margin-right:0.5rem">${rule.action}</span>${rule.name}</span>`
+      `<span class="kv-val"><span class="badge ${esc(rule.action)}" style="margin-right:0.5rem">${esc(rule.action)}</span>${esc(rule.name)}</span>`
     ).join('<br style="margin:0.3rem 0">');
 
     el.innerHTML = `
       <div class="result-card">
         <div class="result-header">
           <span class="badge info">${t('found_badge')}</span>
-          <span class="result-rule">${data.group_name}</span>
-          <span class="result-meta">${data.member_count} ${t('field_members').toLowerCase()}</span>
+          <span class="result-rule">${esc(data.group_name)}</span>
+          <span class="result-meta">${esc(data.member_count)} ${t('field_members').toLowerCase()}</span>
         </div>
         <div class="result-body">
           <div class="kv-grid">
             <span class="kv-key">${t('field_type')}</span>
-            <span class="kv-val">${data.type}</span>
+            <span class="kv-val">${esc(data.type)}</span>
             <span class="kv-key">${t('field_description')}</span>
-            <span class="kv-val">${data.description}</span>
+            <span class="kv-val">${esc(data.description)}</span>
             <span class="kv-key">${t('field_tags')}</span>
             <span class="kv-val">${tags}</span>
             <span class="kv-key">${t('field_rules')}</span>
             <div>${rules}</div>
             ${data.parent_groups && data.parent_groups.length ? `
             <span class="kv-key">${t('field_parent_groups')}</span>
-            <span class="kv-val">${data.parent_groups.map(g => `<a class="group-link" onclick="lookupGroup('${g}')">${g}</a>`).join(', ')}</span>` : ''}
+            <span class="kv-val">${data.parent_groups.map(g => `<a class="group-link" data-group="${esc(g)}">${esc(g)}</a>`).join(', ')}</span>` : ''}
           </div>
           <p class="kv-key" style="margin:1rem 0 0.5rem">${t('field_members')}</p>
           <table class="log-table">
@@ -615,23 +629,23 @@
       ? ['ts', 'event', 'host', 'query', 'response']
       : ['ts', 'event', 'user', 'src_ip', 'status'];
 
-    const headers = cols.map(col => `<th>${col}</th>`).join('');
+    const headers = cols.map(col => `<th>${esc(col)}</th>`).join('');
     const rows = data.entries.map(entry => `
       <tr>
         ${cols.map(col => {
           let val = entry[col] || '—';
           let cls = '';
           if (col === 'status') cls = val === 'success' ? 'status-ok' : 'status-fail';
-          return `<td class="${cls}">${val}</td>`;
+          return `<td class="${cls}">${esc(val)}</td>`;
         }).join('')}
       </tr>`).join('');
 
     el.innerHTML = `
       <div class="result-card">
         <div class="result-header">
-          <span class="badge info">${data.type.toUpperCase()}</span>
-          <span class="result-rule">${data.target}</span>
-          <span class="result-meta">${t('meta_last')} ${data.days} ${t('meta_days')} · ${data.count} ${t('meta_entries')}</span>
+          <span class="badge info">${esc(data.type.toUpperCase())}</span>
+          <span class="result-rule">${esc(data.target)}</span>
+          <span class="result-meta">${t('meta_last')} ${esc(data.days)} ${t('meta_days')} · ${esc(data.count)} ${t('meta_entries')}</span>
         </div>
         <div class="result-body" style="padding:0">
           <table class="log-table">
