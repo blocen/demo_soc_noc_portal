@@ -32,37 +32,42 @@
     <div id="tab-fw-check" class="tab-panel active">
       <p class="section-title" data-i18n="section_fw_check">Firewall · Connectivity Check</p>
       <div class="card">
-        <div class="field-row">
-          <div>
-            <label data-i18n="label_src_ip">Source IP</label>
-            <input id="fw-src" type="text" placeholder="10.0.1.5" value="10.0.1.5">
+        <div style="display:flex; align-items:flex-end; gap:1rem;">
+          <div class="field-row" style="flex:1; margin-bottom:0;">
+            <div>
+              <label data-i18n="label_src_ip">Source IP</label>
+              <input id="fw-src" type="text" placeholder="10.0.1.5" value="10.0.1.5">
+            </div>
+            <div>
+              <label data-i18n="label_dst_ip">Destination IP</label>
+              <input id="fw-dst" type="text" placeholder="10.0.2.10" value="10.0.2.10">
+            </div>
+            <div>
+              <label data-i18n="label_port">Port</label>
+              <input id="fw-port" type="number" placeholder="443" value="443">
+            </div>
+            <div>
+              <label data-i18n="label_protocol">Protocol</label>
+              <select id="fw-proto">
+                <option value="tcp">TCP</option>
+                <option value="udp">UDP</option>
+              </select>
+            </div>
           </div>
-          <div>
-            <label data-i18n="label_dst_ip">Destination IP</label>
-            <input id="fw-dst" type="text" placeholder="10.0.2.10" value="10.0.2.10">
-          </div>
-          <div>
-            <label data-i18n="label_port">Port</label>
-            <input id="fw-port" type="number" placeholder="443" value="443">
-          </div>
-          <div>
-            <label data-i18n="label_protocol">Protocol</label>
-            <select id="fw-proto">
-              <option value="tcp">TCP</option>
-              <option value="udp">UDP</option>
-            </select>
+          <div style="display:flex; gap:0.5rem; flex-shrink:0;">
+            <button class="run-btn"
+              hx-post="/api/firewall/check"
+              hx-vals="js:{src: document.getElementById('fw-src').value, dst: document.getElementById('fw-dst').value, port: parseInt(document.getElementById('fw-port').value), protocol: document.getElementById('fw-proto').value}"
+              hx-target="#result-fw-check"
+              hx-swap="innerHTML"
+              hx-on::before-request="document.getElementById('result-fw-check').innerHTML=''"
+              hx-ext="json-enc"
+              data-i18n="btn_check">
+              Check
+            </button>
+            <button class="help-btn" type="button" onclick="showHelp('fw-check')" title="Show examples">?</button>
           </div>
         </div>
-        <button class="run-btn"
-          hx-post="/api/firewall/check"
-          hx-vals="js:{src: document.getElementById('fw-src').value, dst: document.getElementById('fw-dst').value, port: parseInt(document.getElementById('fw-port').value), protocol: document.getElementById('fw-proto').value}"
-          hx-target="#result-fw-check"
-          hx-swap="innerHTML"
-          hx-on::before-request="document.getElementById('result-fw-check').innerHTML=''"
-          hx-ext="json-enc"
-          data-i18n="btn_check">
-          Check
-        </button>
       </div>
       <div id="result-fw-check" class="result"></div>
     </div>
@@ -76,7 +81,7 @@
             <label data-i18n="label_ip_host">IP Address or Hostname</label>
             <input id="obj-query" type="text" placeholder="10.0.2.10" value="10.0.2.10">
           </div>
-          <div style="display:flex; align-items:flex-end;">
+          <div style="display:flex; align-items:flex-end; gap:0.5rem;">
             <button class="run-btn"
               hx-post="/api/firewall/object"
               hx-vals="js:{query: document.getElementById('obj-query').value}"
@@ -86,6 +91,7 @@
               data-i18n="btn_search">
               Search
             </button>
+            <button class="help-btn" type="button" onclick="showHelp('fw-object')" title="Show examples">?</button>
           </div>
         </div>
       </div>
@@ -96,37 +102,42 @@
     <div id="tab-logs" class="tab-panel">
       <p class="section-title" data-i18n="section_logs">Log · Self-Service Query</p>
       <div class="card">
-        <div class="field-row">
-          <div>
-            <label data-i18n="label_log_type">Log Type</label>
-            <select id="log-type">
-              <option value="vpn" data-i18n="opt_vpn">VPN Logins</option>
-              <option value="auth" data-i18n="opt_auth">AD Authentication</option>
-              <option value="dns" data-i18n="opt_dns">DNS Queries</option>
-            </select>
+        <div style="display:flex; align-items:flex-end; gap:1rem;">
+          <div class="field-row" style="flex:1; margin-bottom:0;">
+            <div>
+              <label data-i18n="label_log_type">Log Type</label>
+              <select id="log-type">
+                <option value="vpn" data-i18n="opt_vpn">VPN Logins</option>
+                <option value="auth" data-i18n="opt_auth">AD Authentication</option>
+                <option value="dns" data-i18n="opt_dns">DNS Queries</option>
+              </select>
+            </div>
+            <div>
+              <label data-i18n="label_user_host">User / Hostname</label>
+              <input id="log-target" type="text" placeholder="max.muster or host-01" value="max.muster">
+            </div>
+            <div>
+              <label data-i18n="label_timeframe">Timeframe (Days)</label>
+              <select id="log-days">
+                <option value="1" data-i18n="opt_1day">1 Day</option>
+                <option value="7" selected data-i18n="opt_7days">7 Days</option>
+                <option value="30" data-i18n="opt_30days">30 Days</option>
+              </select>
+            </div>
           </div>
-          <div>
-            <label data-i18n="label_user_host">User / Hostname</label>
-            <input id="log-target" type="text" placeholder="max.muster or host-01" value="max.muster">
-          </div>
-          <div>
-            <label data-i18n="label_timeframe">Timeframe (Days)</label>
-            <select id="log-days">
-              <option value="1" data-i18n="opt_1day">1 Day</option>
-              <option value="7" selected data-i18n="opt_7days">7 Days</option>
-              <option value="30" data-i18n="opt_30days">30 Days</option>
-            </select>
+          <div style="display:flex; gap:0.5rem; flex-shrink:0;">
+            <button class="run-btn"
+              hx-post="/api/logs/query"
+              hx-vals="js:{type: document.getElementById('log-type').value, target: document.getElementById('log-target').value, days: parseInt(document.getElementById('log-days').value)}"
+              hx-target="#result-logs"
+              hx-swap="innerHTML"
+              hx-ext="json-enc"
+              data-i18n="btn_query">
+              Query
+            </button>
+            <button class="help-btn" type="button" onclick="showHelp('logs')" title="Show examples">?</button>
           </div>
         </div>
-        <button class="run-btn"
-          hx-post="/api/logs/query"
-          hx-vals="js:{type: document.getElementById('log-type').value, target: document.getElementById('log-target').value, days: parseInt(document.getElementById('log-days').value)}"
-          hx-target="#result-logs"
-          hx-swap="innerHTML"
-          hx-ext="json-enc"
-          data-i18n="btn_query">
-          Query
-        </button>
       </div>
       <div id="result-logs" class="result"></div>
     </div>
@@ -140,7 +151,7 @@
             <label data-i18n="label_group_name">Group Name</label>
             <input id="grp-name" type="text" placeholder="GRP-APP-SERVERS" value="GRP-APP-SERVERS">
           </div>
-          <div style="display:flex; align-items:flex-end;">
+          <div style="display:flex; align-items:flex-end; gap:0.5rem;">
             <button class="run-btn"
               hx-post="/api/firewall/group"
               hx-vals="js:{group_name: document.getElementById('grp-name').value}"
@@ -150,6 +161,7 @@
               data-i18n="btn_search">
               Search
             </button>
+            <button class="help-btn" type="button" onclick="showHelp('fw-group')" title="Show examples">?</button>
           </div>
         </div>
       </div>
@@ -159,6 +171,17 @@
   </main>
 </div>
 
+
+<!-- ── Demo Help Overlay ── -->
+<div id="demo-overlay" class="demo-overlay hidden" onclick="if(event.target===this)closeDemoOverlay()">
+  <div class="demo-modal">
+    <div class="demo-modal-header">
+      <span id="demo-modal-title" class="demo-modal-title"></span>
+      <button class="demo-close-btn" type="button" onclick="closeDemoOverlay()">✕</button>
+    </div>
+    <div id="demo-modal-body" class="demo-modal-body"></div>
+  </div>
+</div>
 
 <!-- htmx json-enc extension -->
 <script src="https://unpkg.com/htmx.org/dist/ext/json-enc.js"></script>
@@ -348,6 +371,78 @@
     document.querySelectorAll('[data-i18n]').forEach(el => {
       el.textContent = t(el.dataset.i18n);
     });
+  }
+
+  // ── Demo Help Overlay ─────────────────────────────────────────────────────
+  const demoExamples = {
+    'fw-check': {
+      title: 'Connectivity Check — Examples',
+      examples: [
+        { label: 'HTTPS – LAN to DMZ',  hint: '→ ALLOW', fields: { 'fw-src': '10.0.1.5',  'fw-dst': '10.0.2.10', 'fw-port': '443', 'fw-proto': 'tcp' } },
+        { label: 'HTTP – port 8080',    hint: '→ ALLOW', fields: { 'fw-src': '10.0.1.5',  'fw-dst': '10.0.2.10', 'fw-port': '8080','fw-proto': 'tcp' } },
+        { label: 'SSH – admin jump',    hint: '→ DENY',  fields: { 'fw-src': '10.0.0.10', 'fw-dst': '10.0.5.20', 'fw-port': '22',  'fw-proto': 'tcp' } },
+        { label: 'DNS – UDP query',     hint: '→ DENY',  fields: { 'fw-src': '10.0.1.5',  'fw-dst': '8.8.8.8',   'fw-port': '53',  'fw-proto': 'udp' } },
+      ],
+    },
+    'fw-object': {
+      title: 'Object Lookup — Examples',
+      examples: [
+        { label: 'Lookup by IP',       hint: 'HOST-10-0-2-10',     fields: { 'obj-query': '10.0.2.10' } },
+        { label: 'Lookup by hostname', hint: 'HOST-APP-SERVER-01', fields: { 'obj-query': 'app-server-01.corp' } },
+        { label: 'DMZ host',           hint: 'HOST-10-0-5-12',     fields: { 'obj-query': '10.0.5.12' } },
+        { label: 'Unknown IP',         hint: '→ not found',        fields: { 'obj-query': '192.168.99.1' } },
+      ],
+    },
+    'logs': {
+      title: 'Log Query — Examples',
+      examples: [
+        { label: 'VPN logins – 7 days',       hint: '3 entries', fields: { 'log-type': 'vpn',  'log-target': 'max.muster', 'log-days': '7'  } },
+        { label: 'AD auth failures – 1 day',  hint: '2 entries', fields: { 'log-type': 'auth', 'log-target': 'jane.doe',   'log-days': '1'  } },
+        { label: 'DNS queries – 30 days',     hint: '2 entries', fields: { 'log-type': 'dns',  'log-target': 'host-db-01', 'log-days': '30' } },
+      ],
+    },
+    'fw-group': {
+      title: 'Group Lookup — Examples',
+      examples: [
+        { label: 'Application server group', hint: 'GRP-APP-SERVERS · 4 members', fields: { 'grp-name': 'GRP-APP-SERVERS' } },
+        { label: 'All DMZ hosts',            hint: 'GRP-DMZ-HOSTS · 3 members',   fields: { 'grp-name': 'GRP-DMZ-HOSTS'   } },
+        { label: 'Unknown group',            hint: '→ not found',                 fields: { 'grp-name': 'GRP-UNKNOWN'     } },
+      ],
+    },
+  };
+
+  function showHelp(tabId) {
+    const config = demoExamples[tabId];
+    if (!config) return;
+    document.getElementById('demo-modal-title').textContent = config.title;
+    document.getElementById('demo-modal-body').innerHTML = config.examples.map((ex, i) => `
+      <div class="demo-example">
+        <div class="demo-example-info">
+          <span class="demo-example-label">${ex.label}</span>
+          <span class="demo-example-hint">${ex.hint}</span>
+        </div>
+        <div class="demo-fields">
+          ${Object.entries(ex.fields).map(([k, v]) =>
+            `<span class="demo-field"><span class="demo-field-key">${k}</span><span class="demo-field-val">${v}</span></span>`
+          ).join('')}
+        </div>
+        <button class="demo-try-btn" type="button" onclick="applyExample('${tabId}',${i})">Try →</button>
+      </div>`).join('');
+    document.getElementById('demo-overlay').classList.remove('hidden');
+  }
+
+  function closeDemoOverlay() {
+    document.getElementById('demo-overlay').classList.add('hidden');
+  }
+
+  function applyExample(tabId, idx) {
+    const fields = demoExamples[tabId].examples[idx].fields;
+    for (const [id, val] of Object.entries(fields)) {
+      const el = document.getElementById(id);
+      if (el) el.value = val;
+    }
+    closeDemoOverlay();
+    document.getElementById('tab-' + tabId).querySelector('.run-btn').click();
   }
 
   // ── Submit on Enter ───────────────────────────────────────────────────────

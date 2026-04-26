@@ -340,3 +340,167 @@ a.group-link:hover { color: var(--fg); }
   padding: 0.5rem 0;
 }
 .htmx-request .htmx-indicator { display: block; }
+
+/* ── Button row (run + help) ── */
+.btn-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ── Help button ── */
+.help-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--blue);
+  cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+.help-btn:hover {
+  border-color: var(--blue);
+  background: rgba(88,166,255,0.08);
+}
+
+/* ── Demo overlay ── */
+.demo-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.demo-overlay.hidden { display: none; }
+
+.demo-modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: 100%;
+  max-width: 480px;
+  margin: 1rem;
+  overflow: hidden;
+  animation: fadeIn 0.15s ease;
+}
+
+.demo-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.demo-modal-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.demo-close-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0.2rem 0.4rem;
+}
+.demo-close-btn:hover { color: var(--text); }
+
+.demo-modal-body {
+  padding: 0.75rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.demo-example {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.demo-example-info {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.demo-example-label {
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 13px;
+  color: var(--bright);
+  font-weight: 500;
+}
+
+.demo-example-hint {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.demo-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.demo-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: rgba(88,166,255,0.06);
+  border: 1px solid rgba(88,166,255,0.15);
+  border-radius: 3px;
+  padding: 0.15rem 0.5rem;
+}
+
+.demo-field-key {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.demo-field-val {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--blue);
+}
+
+.demo-try-btn {
+  align-self: flex-end;
+  background: none;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: var(--blue);
+  cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 0.3rem 0.85rem;
+  transition: background 0.15s, color 0.15s;
+}
+.demo-try-btn:hover {
+  background: rgba(31,111,235,0.15);
+  color: var(--bright);
+}
