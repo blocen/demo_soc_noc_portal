@@ -1,69 +1,155 @@
 # IT Self-Service Portal
 
-Minimales Self-Service Portal für IT/Netzwerk-Operations.  
-Stack: **FastAPI** (Backend) + **htmx** (Frontend, kein Framework, kein Build-Step)
+A lightweight self-service portal for IT/Network Operations teams. Lets engineers query firewall policies, look up IPAM objects and address groups, and retrieve log history — without filing a ticket or waiting for a colleague.
+
+**Stack:** FastAPI (backend) · htmx (frontend, no framework, no build step)  
+**i18n:** English · German · Spanish
 
 ---
 
-## Setup
+## Quick Start
 
 ```bash
+# Create and activate a virtual environment (recommended)
+python3 -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+
+# Install dependencies
 pip install -r requirements.txt
+
+# Start the dev server (with hot-reload)
 uvicorn main:app --reload
 ```
 
-Dann: http://localhost:8000
+Open **http://localhost:8000** in your browser.  
+Interactive API docs (Swagger UI with pre-populated examples) are available at **http://localhost:8000/docs**.
 
 ---
 
-## Struktur
+## Project Structure
 
 ```
-portal/
-├── main.py          ← FastAPI: alle Endpunkte
+.
+├── main.py              # FastAPI app — all endpoints and Pydantic models
 ├── requirements.txt
-└── static/
-    └── index.html   ← Frontend: HTML + htmx (kein npm, kein Build)
+├── static/
+│   ├── index.html       # Single-page frontend (HTML + htmx, no npm, no build)
+│   └── style.css
+└── README.md
 ```
 
 ---
 
-## Endpunkte
+## Features
 
-| Methode | Pfad                  | Beschreibung                    |
-|---------|-----------------------|---------------------------------|
-| POST    | /api/firewall/check   | Connectivity Check (Src→Dst:Port)|
-| POST    | /api/firewall/object  | Objekt Lookup (IP / Hostname)   |
-| POST    | /api/logs/query       | Log-Abfragen (VPN / AD / DNS)   |
+| Tab | Endpoint | Description |
+|-----|----------|-------------|
+| Connectivity Check | `POST /api/firewall/check` | Test whether traffic from a source IP to a destination IP:port would be allowed or denied by the active firewall policy |
+| Object Lookup | `POST /api/firewall/object` | Resolve an IP address or hostname to its firewall object, group memberships, referencing rules, owner, and last-seen timestamp |
+| Group Lookup | `POST /api/firewall/group` | Inspect an address group — its members (including nested groups), tags, description, and the rules that reference it |
+| Log Query | `POST /api/logs/query` | Self-service log search for VPN sessions, Active Directory authentication events, and DNS queries |
 
----
+**Cross-tab linking:** group name chips in the Object Lookup and Group Lookup results are clickable — they switch to the Group Lookup tab, pre-fill the input, and fire the query automatically.
 
-## TODOs – echte Backends anschliessen
-
-Jeder Endpunkt in `main.py` hat einen `# TODO`-Kommentar mit Beispiel-Code:
-
-- **Firewall**: Palo Alto Panorama, Fortinet, CheckPoint API
-- **IPAM/Objekte**: NetBox (`pynetbox`), Infoblox
-- **Logs**: Splunk (`splunklib`), Elasticsearch (`elasticsearch-py`)
+**Demo mode:** the `DEMO` button in the header auto-fills forms with example values so you can run through all tabs without typing.
 
 ---
 
-## Authentifizierung (empfohlen vor Prod)
+## Architecture
 
-SSO via Azure AD / Entra ID mit `fastapi-azure-auth` oder `python-jose`:
+**Backend (`main.py`)** — a single-file FastAPI app. Every endpoint currently returns mock data; each function body contains a `# TODO` comment with example code for the real backend call. Pydantic models enforce input validation and document the API schema automatically.
+
+**Frontend (`static/index.html`)** — a single-page app with four tabs. Uses htmx (with the `json-enc` extension) to POST JSON to the API. Responses are JSON — not HTML fragments. An `htmx:afterRequest` listener parses each response and dispatches to the matching render function (`renderFwCheck`, `renderFwObject`, `renderFwGroup`, `renderLogs`), which build result HTML via template strings.
+
+**i18n** — translations are embedded as a JS object in `index.html`. Elements carry `data-i18n` attributes; language switching iterates the DOM at runtime. Supported: English (`en`), German (`de`), Spanish (`es`).
+
+---
+
+## Connecting Real Backends
+
+All integration points are marked with `# TODO` in `main.py`. Recommended libraries:
+
+### Firewall (Palo Alto Panorama)
+```python
+from pan.xapi import PanXapi
+client = PanXapi(hostname=PANORAMA_HOST, api_key=PANORAMA_API_KEY)
+# or: use pan-python / pandevice for higher-level abstractions
+```
+Other supported platforms: Fortinet (`fortigate-api`), Check Point (`cp_mgmt_api_sdk`)
+
+### IPAM / Object Lookup (NetBox)
+```python
+import pynetbox
+nb = pynetbox.api(NETBOX_URL, token=NETBOX_TOKEN)
+ip = nb.ipam.ip_addresses.get(address=query)
+```
+Alternative: Infoblox REST API
+
+### Logs (Splunk)
+```python
+import splunklib.client as splunk
+service = splunk.connect(host=SPLUNK_HOST, splunkToken=SPLUNK_TOKEN)
+job = service.jobs.create(f'search index=vpn user={target} earliest=-{days}d')
+```
+Alternative: `elasticsearch-py`
+
+### Required Environment Variables
+
+Add a `.env` file (or set these in your deployment environment) when wiring up real backends:
+
+```
+PANORAMA_HOST=
+PANORAMA_API_KEY=
+
+NETBOX_URL=
+NETBOX_TOKEN=
+
+SPLUNK_HOST=
+SPLUNK_TOKEN=
+
+# Azure AD / Entra ID (for SSO — see Authentication section below)
+CLIENT_ID=
+TENANT_ID=
+```
+
+---
+
+## Authentication
+
+For any non-demo deployment, add SSO via Azure AD / Entra ID using `fastapi-azure-auth`:
 
 ```python
 from fastapi_azure_auth import SingleTenantAzureAuthorizationCodeBearer
+
 azure_scheme = SingleTenantAzureAuthorizationCodeBearer(
     app_client_id=CLIENT_ID,
     tenant_id=TENANT_ID,
 )
+
+# Then add `Depends(azure_scheme)` to any endpoint you want to protect:
+@app.post("/api/firewall/check")
+async def check_connectivity(req: ConnectivityRequest, _=Depends(azure_scheme)):
+    ...
 ```
+
+Alternatively, use `python-jose` for JWT validation if you have a non-Azure identity provider.
 
 ---
 
-## Erweiterung – neuer Use Case
+## Adding a New Tab
 
-1. Neuen Endpunkt in `main.py` (mit Mock → später echtes Backend)
-2. Neuen Tab in `index.html` (copy/paste eines bestehenden Tabs)
-3. Neue `render*`-Funktion in JS
+1. **Backend** — add Pydantic request/response models and a `POST /api/...` endpoint in `main.py`
+2. **Nav** — add a `<button>` entry in the sidebar `<nav>` in `index.html`
+3. **Form + renderer** — add a tab panel `<div>`, a `render*()` JS function, and wire it into the `htmx:afterRequest` listener (match on `event.detail.pathInfo.requestPath`)
+4. **i18n** — add translation keys for the new tab to all three language objects (`en`, `de`, `es`) at the top of the `<script>` block
+
+---
+
+## Tech Choices & Trade-offs
+
+| Decision | Rationale |
+|----------|-----------|
+| Single `main.py` | Keeps the backend easy to read and deploy; split into modules when it outgrows ~400 lines |
+| htmx over React/Vue | No build step, no `node_modules`, trivially deployable; sufficient for a tool-internal portal |
+| Mock data with `# TODO` | Makes the demo runnable without any infrastructure; the seams for real integration are explicit |
+| No ORM / DB | This portal is read-only against external systems; no local state to persist |
