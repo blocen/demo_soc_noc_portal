@@ -54,7 +54,7 @@
               </select>
             </div>
           </div>
-          <div style="display:flex; gap:0.5rem; flex-shrink:0;">
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
             <button class="run-btn"
               hx-post="/api/firewall/check"
               hx-vals="js:{src: document.getElementById('fw-src').value, dst: document.getElementById('fw-dst').value, port: parseInt(document.getElementById('fw-port').value), protocol: document.getElementById('fw-proto').value}"
@@ -76,12 +76,12 @@
     <div id="tab-fw-object" class="tab-panel">
       <p class="section-title" data-i18n="section_fw_object">Firewall · Object Lookup</p>
       <div class="card">
-        <div class="field-row" style="grid-template-columns: 1fr auto;">
-          <div>
+        <div style="display:flex; align-items:flex-end; gap:1rem;">
+          <div style="flex:1;">
             <label data-i18n="label_ip_host">IP Address or Hostname</label>
             <input id="obj-query" type="text" placeholder="10.0.2.10" value="10.0.2.10">
           </div>
-          <div style="display:flex; align-items:flex-end; gap:0.5rem;">
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
             <button class="run-btn"
               hx-post="/api/firewall/object"
               hx-vals="js:{query: document.getElementById('obj-query').value}"
@@ -125,7 +125,7 @@
               </select>
             </div>
           </div>
-          <div style="display:flex; gap:0.5rem; flex-shrink:0;">
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
             <button class="run-btn"
               hx-post="/api/logs/query"
               hx-vals="js:{type: document.getElementById('log-type').value, target: document.getElementById('log-target').value, days: parseInt(document.getElementById('log-days').value)}"
@@ -146,12 +146,12 @@
     <div id="tab-fw-group" class="tab-panel">
       <p class="section-title" data-i18n="section_fw_group">Firewall · Group Lookup</p>
       <div class="card">
-        <div class="field-row" style="grid-template-columns: 1fr auto;">
-          <div>
+        <div style="display:flex; align-items:flex-end; gap:1rem;">
+          <div style="flex:1;">
             <label data-i18n="label_group_name">Group Name</label>
             <input id="grp-name" type="text" placeholder="GRP-APP-SERVERS" value="GRP-APP-SERVERS">
           </div>
-          <div style="display:flex; align-items:flex-end; gap:0.5rem;">
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
             <button class="run-btn"
               hx-post="/api/firewall/group"
               hx-vals="js:{group_name: document.getElementById('grp-name').value}"
