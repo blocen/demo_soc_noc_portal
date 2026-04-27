@@ -85,6 +85,70 @@ class GroupLookupResponse(BaseModel):
     parent_groups: list[str] = []
 
 
+class CertLookupRequest(BaseModel):
+    hostname: str
+
+
+class CertSAN(BaseModel):
+    type: str   # DNS, IP
+    value: str
+
+
+class CertLookupResponse(BaseModel):
+    hostname: str
+    found: bool
+    common_name: str | None = None
+    sans: list[CertSAN] = []
+    issuer: str | None = None
+    valid_from: str | None = None
+    valid_until: str | None = None
+    days_remaining: int | None = None
+    serial: str | None = None
+    status: str | None = None  # valid, expiring, expired
+
+
+class ChangeFreezeRequest(BaseModel):
+    show_past: bool = False
+
+
+class FreezeWindow(BaseModel):
+    id: str
+    name: str
+    start: str
+    end: str
+    reason: str
+    affected_systems: list[str]
+    type: str  # maintenance, release, holiday
+
+
+class ChangeFreezeResponse(BaseModel):
+    windows: list[FreezeWindow]
+    count: int
+    active_now: bool
+    active_window: str | None = None
+
+
+class DNSResolveRequest(BaseModel):
+    query: str
+    record_type: Literal["A", "AAAA", "MX", "CNAME", "PTR", "TXT"] = "A"
+
+
+class DNSRecord(BaseModel):
+    name: str
+    type: str
+    value: str
+    ttl: int
+
+
+class DNSResolveResponse(BaseModel):
+    query: str
+    record_type: str
+    resolved: bool
+    records: list[DNSRecord] = []
+    resolver: str
+    query_time_ms: int
+
+
 class LogEntry(BaseModel):
     ts: str
     event: str
@@ -379,4 +443,203 @@ async def query_logs(req: Annotated[LogRequest, Body(openapi_examples={
         "count": len(entries),
         "entries": entries,
         "query_logged": True,
+    }
+
+
+# ─── Certificate Lookup ─────────────────────────────────────────────────────────
+
+
+@app.post("/api/cert/lookup", response_model=CertLookupResponse)
+async def cert_lookup(req: Annotated[CertLookupRequest, Body(openapi_examples={
+    "valid":    {"summary": "Valid cert",    "value": {"hostname": "api.internal.corp"}},
+    "expiring": {"summary": "Expiring soon", "value": {"hostname": "intranet.corp"}},
+    "expired":  {"summary": "Expired cert",  "value": {"hostname": "oldportal.corp"}},
+    "notfound": {"summary": "Unknown host",  "value": {"hostname": "unknown.corp"}},
+})]):
+    """
+    TODO: Replace mock with real TLS certificate inspection.
+    Option 1 – connect and inspect live cert:
+        import ssl, socket
+        ctx = ssl.create_default_context()
+        with ctx.wrap_socket(socket.socket(), server_hostname=req.hostname) as s:
+            s.connect((req.hostname, 443))
+            cert = s.getpeercert()
+    Option 2 – query internal PKI (e.g. HashiCorp Vault PKI secrets engine):
+        import hvac
+        client = hvac.Client(url=VAULT_ADDR, token=VAULT_TOKEN)
+        certs = client.secrets.pki.list_certificates(mount_point='pki')
+    """
+    known_certs = {
+        "api.internal.corp": {
+            "common_name": "api.internal.corp",
+            "sans": [
+                {"type": "DNS", "value": "api.internal.corp"},
+                {"type": "DNS", "value": "api-v2.internal.corp"},
+                {"type": "IP",  "value": "10.0.5.22"},
+            ],
+            "issuer": "Internal-CA-G2",
+            "valid_from": "2025-10-27",
+            "valid_until": "2026-10-27",
+            "days_remaining": 183,
+            "serial": "4A:2B:7C:1D:9E:3F:88:00",
+            "status": "valid",
+        },
+        "intranet.corp": {
+            "common_name": "intranet.corp",
+            "sans": [
+                {"type": "DNS", "value": "intranet.corp"},
+                {"type": "DNS", "value": "www.intranet.corp"},
+            ],
+            "issuer": "Internal-CA-G1",
+            "valid_from": "2025-05-01",
+            "valid_until": "2026-05-09",
+            "days_remaining": 12,
+            "serial": "1F:00:AA:BC:22:44:DE:01",
+            "status": "expiring",
+        },
+        "oldportal.corp": {
+            "common_name": "oldportal.corp",
+            "sans": [
+                {"type": "DNS", "value": "oldportal.corp"},
+            ],
+            "issuer": "Internal-CA-G1",
+            "valid_from": "2024-09-01",
+            "valid_until": "2025-09-01",
+            "days_remaining": -238,
+            "serial": "0E:11:99:DE:F0:02:11:AB",
+            "status": "expired",
+        },
+    }
+    cert = known_certs.get(req.hostname)
+    if not cert:
+        return {"hostname": req.hostname, "found": False}
+    return {"hostname": req.hostname, "found": True, **cert}
+
+
+# ─── Change Freeze Calendar ─────────────────────────────────────────────────────
+
+
+@app.post("/api/changefreeze/list", response_model=ChangeFreezeResponse)
+async def list_change_freezes(req: Annotated[ChangeFreezeRequest, Body(openapi_examples={
+    "upcoming": {"summary": "Upcoming freezes only", "value": {"show_past": False}},
+    "all":      {"summary": "Include past freezes",  "value": {"show_past": True}},
+})]):
+    """
+    TODO: Replace mock with real change management data.
+    Example for ServiceNow:
+        import pysnow
+        sn = pysnow.Client(instance=SN_INSTANCE, user=SN_USER, password=SN_PASS)
+        table = sn.resource(api_path='/table/change_request')
+        result = table.get(query={'type': 'freeze', 'active': True})
+    Example for Jira Service Management:
+        jira.search_issues('project=CHG AND issuetype="Change Freeze" AND status!=Done')
+    """
+    all_windows = [
+        {
+            "id": "CF-2026-003",
+            "name": "Q2 Release Freeze",
+            "start": "2026-04-28T18:00:00",
+            "end": "2026-05-01T06:00:00",
+            "reason": "Quarterly release deployment — all non-emergency changes suspended.",
+            "affected_systems": ["ERP", "API Gateway", "Auth Service"],
+            "type": "release",
+        },
+        {
+            "id": "CF-2026-004",
+            "name": "May Bank Holiday Freeze",
+            "start": "2026-05-01T00:00:00",
+            "end": "2026-05-04T08:00:00",
+            "reason": "Reduced on-call staffing over public holiday weekend.",
+            "affected_systems": ["All production systems"],
+            "type": "holiday",
+        },
+        {
+            "id": "CF-2026-005",
+            "name": "Core Network Maintenance",
+            "start": "2026-06-14T22:00:00",
+            "end": "2026-06-15T04:00:00",
+            "reason": "Scheduled core switch firmware upgrade — network impact expected.",
+            "affected_systems": ["Network Core", "Datacenter Interconnect", "VPN"],
+            "type": "maintenance",
+        },
+        {
+            "id": "CF-2026-002",
+            "name": "Q1 Release Freeze",
+            "start": "2026-03-10T18:00:00",
+            "end": "2026-03-14T06:00:00",
+            "reason": "Quarterly release cycle — changes suspended.",
+            "affected_systems": ["ERP", "API Gateway", "Auth Service"],
+            "type": "release",
+        },
+        {
+            "id": "CF-2026-001",
+            "name": "Year-End Freeze",
+            "start": "2025-12-20T00:00:00",
+            "end": "2026-01-05T08:00:00",
+            "reason": "Year-end trading period — zero-change window.",
+            "affected_systems": ["All production systems"],
+            "type": "holiday",
+        },
+    ]
+    now = "2026-04-27T00:00:00"
+    windows = all_windows if req.show_past else [w for w in all_windows if w["end"] >= now]
+    active = [w for w in all_windows if w["start"] <= now and w["end"] >= now]
+    return {
+        "windows": windows,
+        "count": len(windows),
+        "active_now": len(active) > 0,
+        "active_window": active[0]["name"] if active else None,
+    }
+
+
+# ─── DNS Resolver ───────────────────────────────────────────────────────────────
+
+
+@app.post("/api/dns/resolve", response_model=DNSResolveResponse)
+async def dns_resolve(req: Annotated[DNSResolveRequest, Body(openapi_examples={
+    "a_record":   {"summary": "A record",        "value": {"query": "api.internal.corp", "record_type": "A"}},
+    "mx_record":  {"summary": "MX record",       "value": {"query": "corp",              "record_type": "MX"}},
+    "ptr_record": {"summary": "Reverse PTR",     "value": {"query": "10.0.5.22",         "record_type": "PTR"}},
+    "cname":      {"summary": "CNAME resolution","value": {"query": "www.internal.corp", "record_type": "CNAME"}},
+    "nxdomain":   {"summary": "NXDOMAIN",        "value": {"query": "ghost.corp",        "record_type": "A"}},
+})]):
+    """
+    TODO: Replace mock with real DNS resolution.
+    Option 1 – system resolver via dnspython:
+        import dns.resolver
+        answers = dns.resolver.resolve(req.query, req.record_type)
+        records = [{"name": str(rr), "type": req.record_type, "value": str(rr), "ttl": answers.ttl}
+                   for rr in answers]
+    Option 2 – query internal DNS server directly:
+        resolver = dns.resolver.Resolver()
+        resolver.nameservers = [INTERNAL_DNS_SERVER]
+        answers = resolver.resolve(req.query, req.record_type)
+    """
+    mock_records = {
+        ("api.internal.corp", "A"): [
+            {"name": "api.internal.corp", "type": "A", "value": "10.0.5.22", "ttl": 300},
+        ],
+        ("www.internal.corp", "CNAME"): [
+            {"name": "www.internal.corp", "type": "CNAME", "value": "api.internal.corp", "ttl": 3600},
+            {"name": "api.internal.corp", "type": "A",     "value": "10.0.5.22",         "ttl": 300},
+        ],
+        ("corp", "MX"): [
+            {"name": "corp", "type": "MX", "value": "10 mail1.corp", "ttl": 3600},
+            {"name": "corp", "type": "MX", "value": "20 mail2.corp", "ttl": 3600},
+        ],
+        ("10.0.5.22", "PTR"): [
+            {"name": "22.5.0.10.in-addr.arpa", "type": "PTR", "value": "api.internal.corp", "ttl": 600},
+        ],
+        ("db.internal.corp", "A"): [
+            {"name": "db.internal.corp", "type": "A", "value": "10.0.6.10", "ttl": 300},
+        ],
+    }
+    records = mock_records.get((req.query, req.record_type), [])
+    return {
+        "query": req.query,
+        "record_type": req.record_type,
+        "resolved": len(records) > 0,
+        "records": records,
+        "resolver": "10.0.0.53",
+        "query_time_ms": 4 if records else 2,
     }

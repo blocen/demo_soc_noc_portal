@@ -25,6 +25,9 @@
     <button onclick="switchTab('fw-object', this)" data-i18n="tab_fw_object">Object Lookup</button>
     <button onclick="switchTab('logs', this)" data-i18n="tab_logs">Log Query</button>
     <button onclick="switchTab('fw-group', this)" data-i18n="tab_fw_group">Group Lookup</button>
+    <button onclick="switchTab('cert', this)" data-i18n="tab_cert">Certificate Lookup</button>
+    <button onclick="switchTab('freeze', this)" data-i18n="tab_freeze">Change Freeze</button>
+    <button onclick="switchTab('dns', this)" data-i18n="tab_dns">DNS Resolver</button>
   </nav>
 
   <main>
@@ -172,6 +175,100 @@
       <div id="result-fw-group" class="result"></div>
     </div>
 
+    <!-- ── Tab: Certificate Lookup ── -->
+    <div id="tab-cert" class="tab-panel">
+      <p class="section-title" data-i18n="section_cert">PKI · Certificate Lookup</p>
+      <div class="card">
+        <div style="display:flex; align-items:flex-end; gap:1rem;">
+          <div style="flex:1;">
+            <label data-i18n="label_hostname">Hostname</label>
+            <input id="cert-host" type="text" placeholder="api.internal.corp" value="api.internal.corp">
+          </div>
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
+            <button class="run-btn"
+              hx-post="/api/cert/lookup"
+              hx-vals="js:{hostname: document.getElementById('cert-host').value}"
+              hx-target="#result-cert"
+              hx-swap="innerHTML"
+              hx-on::before-request="document.getElementById('result-cert').innerHTML=''"
+              hx-ext="json-enc"
+              data-i18n="btn_lookup">
+              Lookup
+            </button>
+            <button class="help-btn" type="button" onclick="showHelp('cert')" title="Show examples">?</button>
+          </div>
+        </div>
+      </div>
+      <div id="result-cert" class="result"></div>
+    </div>
+
+    <!-- ── Tab: Change Freeze Calendar ── -->
+    <div id="tab-freeze" class="tab-panel">
+      <p class="section-title" data-i18n="section_freeze">Change Management · Freeze Calendar</p>
+      <div class="card">
+        <div style="display:flex; align-items:center; gap:1rem;">
+          <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; flex:1;">
+            <input id="freeze-show-past" type="checkbox" style="width:auto; margin:0;">
+            <span data-i18n="label_show_past">Include past windows</span>
+          </label>
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
+            <button class="run-btn"
+              hx-post="/api/changefreeze/list"
+              hx-vals="js:{show_past: document.getElementById('freeze-show-past').checked}"
+              hx-target="#result-freeze"
+              hx-swap="innerHTML"
+              hx-on::before-request="document.getElementById('result-freeze').innerHTML=''"
+              hx-ext="json-enc"
+              data-i18n="btn_load">
+              Load
+            </button>
+            <button class="help-btn" type="button" onclick="showHelp('freeze')" title="Show examples">?</button>
+          </div>
+        </div>
+      </div>
+      <div id="result-freeze" class="result"></div>
+    </div>
+
+    <!-- ── Tab: DNS Resolver ── -->
+    <div id="tab-dns" class="tab-panel">
+      <p class="section-title" data-i18n="section_dns">DNS · Resolver</p>
+      <div class="card">
+        <div style="display:flex; align-items:flex-end; gap:1rem;">
+          <div class="field-row" style="flex:1; margin-bottom:0; grid-template-columns:repeat(2,1fr);">
+            <div>
+              <label data-i18n="label_dns_query">Hostname or IP</label>
+              <input id="dns-query" type="text" placeholder="api.internal.corp" value="api.internal.corp">
+            </div>
+            <div>
+              <label data-i18n="label_record_type">Record Type</label>
+              <select id="dns-type">
+                <option value="A">A</option>
+                <option value="AAAA">AAAA</option>
+                <option value="CNAME">CNAME</option>
+                <option value="MX">MX</option>
+                <option value="PTR">PTR</option>
+                <option value="TXT">TXT</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
+            <button class="run-btn"
+              hx-post="/api/dns/resolve"
+              hx-vals="js:{query: document.getElementById('dns-query').value, record_type: document.getElementById('dns-type').value}"
+              hx-target="#result-dns"
+              hx-swap="innerHTML"
+              hx-on::before-request="document.getElementById('result-dns').innerHTML=''"
+              hx-ext="json-enc"
+              data-i18n="btn_resolve">
+              Resolve
+            </button>
+            <button class="help-btn" type="button" onclick="showHelp('dns')" title="Show examples">?</button>
+          </div>
+        </div>
+      </div>
+      <div id="result-dns" class="result"></div>
+    </div>
+
   </main>
 </div>
 
@@ -248,6 +345,49 @@
       meta_last:        "last",
       meta_days:        "days",
       meta_entries:     "entries",
+      // Certificate Lookup
+      tab_cert:             "Certificate Lookup",
+      section_cert:         "PKI · Certificate Lookup",
+      label_hostname:       "Hostname",
+      btn_lookup:           "Lookup",
+      cert_valid:           "VALID",
+      cert_expiring:        "EXPIRING SOON",
+      cert_expired:         "EXPIRED",
+      cert_not_found:       "No certificate found for",
+      field_common_name:    "Common Name",
+      field_sans:           "Subject Alt Names",
+      field_issuer:         "Issuer",
+      field_valid_from:     "Valid From",
+      field_valid_until:    "Valid Until",
+      field_days_remaining: "Days Remaining",
+      field_serial:         "Serial",
+      cert_notice:          "Certificate lookup has been logged.",
+      // Change Freeze Calendar
+      tab_freeze:           "Change Freeze",
+      section_freeze:       "Change Management · Freeze Calendar",
+      label_show_past:      "Include past windows",
+      btn_load:             "Load",
+      freeze_active_banner: "⚠ Change freeze currently active:",
+      freeze_no_windows:    "No upcoming freeze windows scheduled.",
+      field_freeze_period:  "Period",
+      field_freeze_reason:  "Reason",
+      field_freeze_systems: "Affected Systems",
+      freeze_type_release:  "release",
+      freeze_type_maintenance: "maintenance",
+      freeze_type_holiday:  "holiday",
+      // DNS Resolver
+      tab_dns:              "DNS Resolver",
+      section_dns:          "DNS · Resolver",
+      label_dns_query:      "Hostname or IP",
+      label_record_type:    "Record Type",
+      btn_resolve:          "Resolve",
+      dns_resolved:         "RESOLVED",
+      dns_nxdomain:         "NXDOMAIN",
+      field_resolver:       "Resolver",
+      field_query_time:     "Query Time",
+      dns_no_records:       "No records found (NXDOMAIN).",
+      field_dns_value:      "Value",
+      field_dns_ttl:        "TTL",
     },
     de: {
       tab_fw_check:     "Connectivity Check",
@@ -304,6 +444,49 @@
       meta_last:        "letzte",
       meta_days:        "Tage",
       meta_entries:     "Einträge",
+      // Certificate Lookup
+      tab_cert:             "Zertifikat Lookup",
+      section_cert:         "PKI · Zertifikat Lookup",
+      label_hostname:       "Hostname",
+      btn_lookup:           "Suchen",
+      cert_valid:           "GÜLTIG",
+      cert_expiring:        "LÄUFT AB",
+      cert_expired:         "ABGELAUFEN",
+      cert_not_found:       "Kein Zertifikat gefunden für",
+      field_common_name:    "Common Name",
+      field_sans:           "Subject Alt Names",
+      field_issuer:         "Aussteller",
+      field_valid_from:     "Gültig ab",
+      field_valid_until:    "Gültig bis",
+      field_days_remaining: "Verbleibende Tage",
+      field_serial:         "Seriennummer",
+      cert_notice:          "Zertifikat-Lookup wurde geloggt.",
+      // Change Freeze Calendar
+      tab_freeze:           "Change Freeze",
+      section_freeze:       "Change Management · Freeze-Kalender",
+      label_show_past:      "Vergangene anzeigen",
+      btn_load:             "Laden",
+      freeze_active_banner: "⚠ Change Freeze ist aktuell aktiv:",
+      freeze_no_windows:    "Keine bevorstehenden Freeze-Fenster geplant.",
+      field_freeze_period:  "Zeitraum",
+      field_freeze_reason:  "Grund",
+      field_freeze_systems: "Betroffene Systeme",
+      freeze_type_release:  "release",
+      freeze_type_maintenance: "maintenance",
+      freeze_type_holiday:  "holiday",
+      // DNS Resolver
+      tab_dns:              "DNS Resolver",
+      section_dns:          "DNS · Resolver",
+      label_dns_query:      "Hostname oder IP",
+      label_record_type:    "Eintragstyp",
+      btn_resolve:          "Auflösen",
+      dns_resolved:         "AUFGELÖST",
+      dns_nxdomain:         "NXDOMAIN",
+      field_resolver:       "Resolver",
+      field_query_time:     "Anfragezeit",
+      dns_no_records:       "Keine Einträge gefunden (NXDOMAIN).",
+      field_dns_value:      "Wert",
+      field_dns_ttl:        "TTL",
     },
     es: {
       tab_fw_check:     "Verificación de Conectividad",
@@ -360,6 +543,49 @@
       meta_last:        "últimos",
       meta_days:        "días",
       meta_entries:     "entradas",
+      // Certificate Lookup
+      tab_cert:             "Búsqueda de Certificado",
+      section_cert:         "PKI · Búsqueda de Certificado",
+      label_hostname:       "Hostname",
+      btn_lookup:           "Buscar",
+      cert_valid:           "VÁLIDO",
+      cert_expiring:        "EXPIRANDO",
+      cert_expired:         "EXPIRADO",
+      cert_not_found:       "No se encontró certificado para",
+      field_common_name:    "Nombre Común",
+      field_sans:           "Nombres Alternativos",
+      field_issuer:         "Emisor",
+      field_valid_from:     "Válido desde",
+      field_valid_until:    "Válido hasta",
+      field_days_remaining: "Días restantes",
+      field_serial:         "Serie",
+      cert_notice:          "La búsqueda de certificado ha sido registrada.",
+      // Change Freeze Calendar
+      tab_freeze:           "Congelación de Cambios",
+      section_freeze:       "Gestión de Cambios · Calendario de Congelación",
+      label_show_past:      "Incluir ventanas pasadas",
+      btn_load:             "Cargar",
+      freeze_active_banner: "⚠ Congelación de cambios activa:",
+      freeze_no_windows:    "No hay ventanas de congelación programadas.",
+      field_freeze_period:  "Período",
+      field_freeze_reason:  "Motivo",
+      field_freeze_systems: "Sistemas afectados",
+      freeze_type_release:  "release",
+      freeze_type_maintenance: "mantenimiento",
+      freeze_type_holiday:  "festivo",
+      // DNS Resolver
+      tab_dns:              "Resolutor DNS",
+      section_dns:          "DNS · Resolutor",
+      label_dns_query:      "Hostname o IP",
+      label_record_type:    "Tipo de Registro",
+      btn_resolve:          "Resolver",
+      dns_resolved:         "RESUELTO",
+      dns_nxdomain:         "NXDOMAIN",
+      field_resolver:       "Resolutor",
+      field_query_time:     "Tiempo de consulta",
+      dns_no_records:       "No se encontraron registros (NXDOMAIN).",
+      field_dns_value:      "Valor",
+      field_dns_ttl:        "TTL",
     },
   };
 
@@ -426,6 +652,32 @@
         { label: 'Application server group', hint: 'GRP-APP-SERVERS · 4 members', fields: { 'grp-name': 'GRP-APP-SERVERS' } },
         { label: 'All DMZ hosts',            hint: 'GRP-DMZ-HOSTS · 3 members',   fields: { 'grp-name': 'GRP-DMZ-HOSTS'   } },
         { label: 'Unknown group',            hint: '→ not found',                 fields: { 'grp-name': 'GRP-UNKNOWN'     } },
+      ],
+    },
+    'cert': {
+      title: 'Certificate Lookup — Examples',
+      examples: [
+        { label: 'Valid cert',      hint: '183 days remaining',  fields: { 'cert-host': 'api.internal.corp' } },
+        { label: 'Expiring soon',   hint: '12 days remaining',   fields: { 'cert-host': 'intranet.corp'     } },
+        { label: 'Expired cert',    hint: '238 days overdue',    fields: { 'cert-host': 'oldportal.corp'    } },
+        { label: 'Unknown host',    hint: '→ not found',         fields: { 'cert-host': 'unknown.corp'      } },
+      ],
+    },
+    'freeze': {
+      title: 'Change Freeze Calendar — Examples',
+      examples: [
+        { label: 'Upcoming freezes only', hint: '3 windows', fields: {} },
+        { label: 'Include past windows',  hint: '5 windows', fields: { 'freeze-show-past': true } },
+      ],
+    },
+    'dns': {
+      title: 'DNS Resolver — Examples',
+      examples: [
+        { label: 'A record',         hint: '→ 10.0.5.22',           fields: { 'dns-query': 'api.internal.corp', 'dns-type': 'A'     } },
+        { label: 'CNAME resolution', hint: '→ api.internal.corp',   fields: { 'dns-query': 'www.internal.corp', 'dns-type': 'CNAME' } },
+        { label: 'MX record',        hint: '→ mail1/mail2.corp',    fields: { 'dns-query': 'corp',              'dns-type': 'MX'    } },
+        { label: 'Reverse PTR',      hint: '→ api.internal.corp',   fields: { 'dns-query': '10.0.5.22',         'dns-type': 'PTR'   } },
+        { label: 'NXDOMAIN',         hint: '→ no records',          fields: { 'dns-query': 'ghost.corp',        'dns-type': 'A'     } },
       ],
     },
   };
@@ -507,6 +759,9 @@
     if (target.id === 'result-fw-object')  renderFwObject(data, target);
     if (target.id === 'result-logs')       renderLogs(data, target);
     if (target.id === 'result-fw-group')   renderFwGroup(data, target);
+    if (target.id === 'result-cert')       renderCert(data, target);
+    if (target.id === 'result-freeze')     renderFreeze(data, target);
+    if (target.id === 'result-dns')        renderDns(data, target);
   });
 
   // ── Firewall Check Result ──────────────────────────────────────────────────
@@ -655,6 +910,129 @@
         </div>
       </div>
       <div class="audit-notice">${t('log_notice')}</div>`;
+  }
+  // ── Certificate Lookup Result ──────────────────────────────────────────────
+  function renderCert(data, el) {
+    if (!data.found) {
+      el.innerHTML = `<div class="result-card"><div class="result-body"><span class="kv-val">${t('cert_not_found')}: ${esc(data.hostname)}</span></div></div>`;
+      return;
+    }
+    const statusClass = { valid: 'allow', expiring: 'warn', expired: 'deny' }[data.status] || 'info';
+    const statusLabel = { valid: t('cert_valid'), expiring: t('cert_expiring'), expired: t('cert_expired') }[data.status] || esc(data.status);
+    const sanList = data.sans.map(s => `<span class="tag">${esc(s.type)}: ${esc(s.value)}</span>`).join(' ');
+    const daysAbs = Math.abs(data.days_remaining);
+    const daysLabel = data.days_remaining < 0
+      ? `<span style="color:var(--red)">−${daysAbs} (overdue)</span>`
+      : data.days_remaining <= 30
+        ? `<span style="color:var(--yellow)">${esc(data.days_remaining)}</span>`
+        : `<span>${esc(data.days_remaining)}</span>`;
+
+    el.innerHTML = `
+      <div class="result-card">
+        <div class="result-header">
+          <span class="badge ${statusClass}">${statusLabel}</span>
+          <span class="result-rule">${esc(data.common_name)}</span>
+          <span class="result-meta">${esc(data.issuer)}</span>
+        </div>
+        <div class="result-body">
+          <div class="kv-grid">
+            <span class="kv-key">${t('field_common_name')}</span>
+            <span class="kv-val">${esc(data.common_name)}</span>
+            <span class="kv-key">${t('field_issuer')}</span>
+            <span class="kv-val">${esc(data.issuer)}</span>
+            <span class="kv-key">${t('field_valid_from')}</span>
+            <span class="kv-val">${esc(data.valid_from)}</span>
+            <span class="kv-key">${t('field_valid_until')}</span>
+            <span class="kv-val">${esc(data.valid_until)}</span>
+            <span class="kv-key">${t('field_days_remaining')}</span>
+            <span class="kv-val">${daysLabel}</span>
+            <span class="kv-key">${t('field_serial')}</span>
+            <span class="kv-val" style="font-family:monospace">${esc(data.serial)}</span>
+            <span class="kv-key">${t('field_sans')}</span>
+            <span class="kv-val">${sanList}</span>
+          </div>
+        </div>
+      </div>
+      <div class="audit-notice">${t('cert_notice')}</div>`;
+  }
+
+  // ── Change Freeze Calendar Result ──────────────────────────────────────────
+  function renderFreeze(data, el) {
+    const typeColors = { release: 'warn', maintenance: 'info', holiday: 'deny' };
+    const activeBanner = data.active_now
+      ? `<div class="audit-notice" style="background:rgba(248,81,73,0.08); border-color:var(--red); margin-bottom:1rem;">
+           ${t('freeze_active_banner')} <strong>${esc(data.active_window)}</strong>
+         </div>`
+      : '';
+
+    if (!data.windows.length) {
+      el.innerHTML = `${activeBanner}<div class="result-card"><div class="result-body"><span class="kv-val">${t('freeze_no_windows')}</span></div></div>`;
+      return;
+    }
+
+    const cards = data.windows.map(w => {
+      const cls = typeColors[w.type] || 'info';
+      const systems = w.affected_systems.map(s => `<span class="tag">${esc(s)}</span>`).join(' ');
+      const start = w.start.replace('T', ' ');
+      const end   = w.end.replace('T', ' ');
+      return `
+        <div class="result-card" style="margin-bottom:0.75rem;">
+          <div class="result-header">
+            <span class="badge ${cls}">${esc(w.type)}</span>
+            <span class="result-rule">${esc(w.name)}</span>
+            <span class="result-meta">${esc(w.id)}</span>
+          </div>
+          <div class="result-body">
+            <div class="kv-grid">
+              <span class="kv-key">${t('field_freeze_period')}</span>
+              <span class="kv-val" style="font-family:monospace">${esc(start)} → ${esc(end)}</span>
+              <span class="kv-key">${t('field_freeze_reason')}</span>
+              <span class="kv-val">${esc(w.reason)}</span>
+              <span class="kv-key">${t('field_freeze_systems')}</span>
+              <span class="kv-val">${systems}</span>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    el.innerHTML = activeBanner + cards;
+  }
+
+  // ── DNS Resolver Result ────────────────────────────────────────────────────
+  function renderDns(data, el) {
+    const badgeClass = data.resolved ? 'allow' : 'warn';
+    const badgeLabel = data.resolved ? t('dns_resolved') : t('dns_nxdomain');
+
+    const body = data.resolved
+      ? `<div class="result-body" style="padding:0">
+           <table class="log-table">
+             <thead><tr>
+               <th>${t('field_dns_query') || 'Name'}</th>
+               <th>${t('field_type')}</th>
+               <th>${t('field_dns_value')}</th>
+               <th>${t('field_dns_ttl')}</th>
+             </tr></thead>
+             <tbody>${data.records.map(r => `
+               <tr>
+                 <td style="font-family:monospace">${esc(r.name)}</td>
+                 <td><span class="tag">${esc(r.type)}</span></td>
+                 <td style="font-family:monospace">${esc(r.value)}</td>
+                 <td>${esc(r.ttl)}s</td>
+               </tr>`).join('')}
+             </tbody>
+           </table>
+         </div>`
+      : `<div class="result-body"><span class="kv-val">${t('dns_no_records')}</span></div>`;
+
+    el.innerHTML = `
+      <div class="result-card">
+        <div class="result-header">
+          <span class="badge ${badgeClass}">${badgeLabel}</span>
+          <span class="result-rule">${esc(data.query)} · ${esc(data.record_type)}</span>
+          <span class="result-meta">${t('field_resolver')}: ${esc(data.resolver)} · ${esc(data.query_time_ms)}ms</span>
+        </div>
+        ${body}
+      </div>`;
   }
 </script>
 </body>

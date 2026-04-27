@@ -48,6 +48,9 @@ Interactive API docs (Swagger UI with pre-populated examples) are available at *
 | Object Lookup | `POST /api/firewall/object` | Resolve an IP address or hostname to its firewall object, group memberships, referencing rules, owner, and last-seen timestamp |
 | Group Lookup | `POST /api/firewall/group` | Inspect an address group — its members (including nested groups), tags, description, and the rules that reference it |
 | Log Query | `POST /api/logs/query` | Self-service log search for VPN sessions, Active Directory authentication events, and DNS queries |
+| Certificate Lookup | `POST /api/cert/lookup` | Inspect a TLS certificate by hostname — validity status, expiry, days remaining (color-coded), issuer, serial, and Subject Alternative Names |
+| Change Freeze | `POST /api/changefreeze/list` | View upcoming change freeze windows with type, period, reason, and affected systems; active freezes are highlighted with a banner |
+| DNS Resolver | `POST /api/dns/resolve` | Resolve any hostname or IP against the internal DNS server — supports A, AAAA, CNAME, MX, PTR, and TXT record types |
 
 **Cross-tab linking:** group name chips in the Object Lookup and Group Lookup results are clickable — they switch to the Group Lookup tab, pre-fill the input, and fire the query automatically.
 
@@ -93,6 +96,40 @@ job = service.jobs.create(f'search index=vpn user={target} earliest=-{days}d')
 ```
 Alternative: `elasticsearch-py`
 
+### Certificate Lookup
+```python
+# Option 1 — inspect live TLS cert
+import ssl, socket
+ctx = ssl.create_default_context()
+with ctx.wrap_socket(socket.socket(), server_hostname=hostname) as s:
+    s.connect((hostname, 443))
+    cert = s.getpeercert()
+# Option 2 — query internal PKI (HashiCorp Vault)
+import hvac
+client = hvac.Client(url=VAULT_ADDR, token=VAULT_TOKEN)
+certs = client.secrets.pki.list_certificates(mount_point='pki')
+```
+
+### Change Freeze Calendar
+```python
+# ServiceNow
+import pysnow
+sn = pysnow.Client(instance=SN_INSTANCE, user=SN_USER, password=SN_PASS)
+table = sn.resource(api_path='/table/change_request')
+result = table.get(query={'type': 'freeze', 'active': True})
+# Alternatively: Jira Service Management
+jira.search_issues('project=CHG AND issuetype="Change Freeze" AND status!=Done')
+```
+
+### DNS Resolver
+```python
+import dns.resolver
+resolver = dns.resolver.Resolver()
+resolver.nameservers = [INTERNAL_DNS_SERVER]
+answers = resolver.resolve(query, record_type)
+```
+Library: `dnspython`
+
 ### Required Environment Variables
 
 Add a `.env` file (or set these in your deployment environment) when wiring up real backends:
@@ -106,6 +143,18 @@ NETBOX_TOKEN=
 
 SPLUNK_HOST=
 SPLUNK_TOKEN=
+
+# Certificate Lookup — choose one
+VAULT_ADDR=
+VAULT_TOKEN=
+
+# Change Freeze Calendar — choose one
+SN_INSTANCE=
+SN_USER=
+SN_PASS=
+
+# DNS Resolver
+INTERNAL_DNS_SERVER=
 
 # Azure AD / Entra ID (for SSO — see Authentication section below)
 CLIENT_ID=
