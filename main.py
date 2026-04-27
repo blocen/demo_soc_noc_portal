@@ -1,11 +1,21 @@
 from pathlib import Path
+from typing import Annotated
+from datetime import datetime, timezone
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Body
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
 
+from services.firewall.models import ConnectivityResponse, ConnectivityRequest
 from services.firewall.routes import router as firewall_router
 from services.logs.routes import router as logs_router
+from services.firewall.models import (
+    ObjectLookupResponse,
+    ObjectLookupRequest,
+    GroupLookupResponse,
+    GroupLookupRequest,
+)
+from services.logs.models import LogResponse, LogRequest
 
 app = FastAPI(title="NetOps Portal")
 
