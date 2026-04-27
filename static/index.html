@@ -21,13 +21,16 @@
 
 <div class="layout">
   <nav>
+    <span class="nav-group-label">Firewall</span>
     <button class="active" onclick="switchTab('fw-check', this)" data-i18n="tab_fw_check">Connectivity Check</button>
     <button onclick="switchTab('fw-object', this)" data-i18n="tab_fw_object">Object Lookup</button>
-    <button onclick="switchTab('logs', this)" data-i18n="tab_logs">Log Query</button>
     <button onclick="switchTab('fw-group', this)" data-i18n="tab_fw_group">Group Lookup</button>
-    <button onclick="switchTab('cert', this)" data-i18n="tab_cert">Certificate Lookup</button>
-    <button onclick="switchTab('freeze', this)" data-i18n="tab_freeze">Change Freeze</button>
+    <span class="nav-group-label">Network</span>
     <button onclick="switchTab('dns', this)" data-i18n="tab_dns">DNS Resolver</button>
+    <button onclick="switchTab('cert', this)" data-i18n="tab_cert">Certificate Lookup</button>
+    <span class="nav-group-label">Operations</span>
+    <button onclick="switchTab('logs', this)" data-i18n="tab_logs">Log Query</button>
+    <button onclick="switchTab('freeze', this)" data-i18n="tab_freeze">Change Freeze</button>
   </nav>
 
   <main>

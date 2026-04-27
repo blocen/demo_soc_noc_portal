@@ -107,6 +107,22 @@ nav button.active {
   background: rgba(31,111,235,0.08);
 }
 
+.nav-group-label {
+  display: block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 1.1rem 1.25rem 0.3rem;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.nav-group-label:first-child {
+  padding-top: 0.4rem;
+}
+
 main {
   flex: 1;
   padding: 2.5rem 2rem;

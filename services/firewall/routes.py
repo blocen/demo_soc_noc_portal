@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Body
@@ -73,19 +73,19 @@ async def object_lookup(
             "object_name": "HOST-10-0-2-10", "address": "10.0.2.10",
             "groups": ["GRP-APP-SERVERS", "GRP-DMZ-HOSTS"],
             "rules_referencing": [{"name": "ALLOW-APP-TO-DB", "action": "allow"}, {"name": "ALLOW-LB-TO-APP", "action": "allow"}],
-            "owner": "Team Infrastruktur", "last_seen": "2025-04-10",
+            "owner": "Team Infrastruktur", "last_seen": (date.today() - timedelta(days=17)).isoformat(),
         },
         "app-server-01.corp": {
             "object_name": "HOST-APP-SERVER-01", "address": "10.0.5.10",
             "groups": ["GRP-APP-SERVERS"],
             "rules_referencing": [{"name": "ALLOW-LB-TO-APP", "action": "allow"}],
-            "owner": "Team Backend", "last_seen": "2025-04-14",
+            "owner": "Team Backend", "last_seen": (date.today() - timedelta(days=13)).isoformat(),
         },
         "10.0.5.12": {
             "object_name": "HOST-10-0-5-12", "address": "10.0.5.12",
             "groups": ["GRP-APP-SERVERS", "GRP-DMZ-HOSTS"],
             "rules_referencing": [{"name": "ALLOW-APP-TO-DB", "action": "allow"}, {"name": "BLOCK-INTERNET-IN", "action": "deny"}],
-            "owner": "Team Infrastruktur", "last_seen": "2025-04-12",
+            "owner": "Team Infrastruktur", "last_seen": (date.today() - timedelta(days=15)).isoformat(),
         },
     }
     obj = known_objects.get(req.query)
