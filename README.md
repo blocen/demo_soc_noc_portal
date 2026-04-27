@@ -1,8 +1,8 @@
-# IT Self-Service Portal
+# NetOps Portal
 
 A lightweight self-service portal for IT/Network Operations teams. Lets engineers query firewall policies, look up IPAM objects and address groups, and retrieve log history — without filing a ticket or waiting for a colleague.
 
-**Stack:** FastAPI (backend) · htmx (frontend, no framework, no build step)  
+**Stack:** FastAPI (backend) · htmx (frontend, no framework, no build step)
 **i18n:** English · German · Spanish
 
 ---
@@ -21,7 +21,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-Open **http://localhost:8000** in your browser.  
+Open **http://localhost:8000** in your browser.
 Interactive API docs (Swagger UI with pre-populated examples) are available at **http://localhost:8000/docs**.
 
 ---
