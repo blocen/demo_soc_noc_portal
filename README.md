@@ -122,7 +122,7 @@ claude mcp add --transport http netops http://localhost:8000/mcp \
 
 ## Connecting Real Backends
 
-All integration points are marked with `# TODO` in `main.py`. Recommended libraries:
+All integration points are marked with `# TODO` in `services/*/routes.py` (the MCP tools call the same functions, so wiring a backend there covers both). Recommended libraries:
 
 ### Firewall (Palo Alto Panorama)
 ```python
