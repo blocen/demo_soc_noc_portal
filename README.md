@@ -21,7 +21,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-Open **http://localhost:8000** in your browser.
+Open **http://localhost:8000** in your browser and log in with the demo credentials `demo` / `demo4umb`.
 Interactive API docs (Swagger UI with pre-populated examples) are available at **http://localhost:8000/docs**.
 
 ---
@@ -30,11 +30,18 @@ Interactive API docs (Swagger UI with pre-populated examples) are available at *
 
 ```
 .
-├── main.py              # FastAPI app — all endpoints and Pydantic models
+├── main.py              # App setup, Basic-auth middleware, router registration
 ├── requirements.txt
+├── services/            # One package per use case
+│   ├── firewall/        #   models.py (Pydantic) + routes.py (APIRouter)
+│   ├── logs/
+│   ├── cert/
+│   ├── changefreeze/
+│   └── dns/
 ├── static/
 │   ├── index.html       # Single-page frontend (HTML + htmx, no npm, no build)
-│   └── style.css
+│   ├── style.css
+│   └── vendor/htmx-1.9.10/  # Self-hosted htmx + json-enc extension
 └── README.md
 ```
 
@@ -60,9 +67,9 @@ Interactive API docs (Swagger UI with pre-populated examples) are available at *
 
 ## Architecture
 
-**Backend (`main.py`)** — a single-file FastAPI app. Every endpoint currently returns mock data; each function body contains a `# TODO` comment with example code for the real backend call. Pydantic models enforce input validation and document the API schema automatically.
+**Backend** — `main.py` sets up the app, the auth middleware and the routers. Each use case lives in `services/<name>/` with its own `models.py` and `routes.py`. Every endpoint currently returns mock data; each function body contains a `# TODO` comment with example code for the real backend call. Pydantic models enforce input validation and document the API schema automatically.
 
-**Frontend (`static/index.html`)** — a single-page app with four tabs. Uses htmx (with the `json-enc` extension) to POST JSON to the API. Responses are JSON — not HTML fragments. An `htmx:afterRequest` listener parses each response and dispatches to the matching render function (`renderFwCheck`, `renderFwObject`, `renderFwGroup`, `renderLogs`), which build result HTML via template strings.
+**Frontend (`static/index.html`)** — a single-page app with seven tabs. Uses htmx (with the `json-enc` extension) to POST JSON to the API. Responses are JSON — not HTML fragments. An `htmx:afterRequest` listener parses each response and dispatches to the matching render function (`renderFwCheck`, `renderFwObject`, `renderFwGroup`, `renderLogs`, `renderCert`, `renderFreeze`, `renderDns`), which build result HTML via template strings.
 
 **i18n** — translations are embedded as a JS object in `index.html`. Elements carry `data-i18n` attributes; language switching iterates the DOM at runtime. Supported: English (`en`), German (`de`), Spanish (`es`).
 
@@ -165,6 +172,17 @@ TENANT_ID=
 
 ## Authentication
 
+The demo protects **every path** (the page, `/api/*`, `/static/*`, `/docs`, `/openapi.json`) with HTTP Basic auth, implemented as a middleware in `main.py`. A middleware is used because route dependencies do not cover mounted static files or FastAPI's built-in docs routes.
+
+The default credentials (`demo` / `demo4umb`) are public. For any hosted instance, override them:
+
+```bash
+export PORTAL_USER=...
+export PORTAL_PASSWORD=...
+```
+
+Basic auth gives every user the same rights. It has no per-user authorization: for example, any user can query any colleague's VPN and AD logs. Before wiring in real backends, replace it with SSO and restrict sensitive queries (e.g. log queries to the caller's own account, or to an analyst role).
+
 For any non-demo deployment, add SSO via Azure AD / Entra ID using `fastapi-azure-auth`:
 
 ```python
@@ -187,7 +205,7 @@ Alternatively, use `python-jose` for JWT validation if you have a non-Azure iden
 
 ## Adding a New Tab
 
-1. **Backend** — add Pydantic request/response models and a `POST /api/...` endpoint in `main.py`
+1. **Backend** — create `services/<name>/` with `models.py` (Pydantic request/response models) and `routes.py` (an `APIRouter` with a `POST /api/<name>/...` endpoint), then register the router in `main.py`
 2. **Nav** — add a `<button>` entry in the sidebar `<nav>` in `index.html`
 3. **Form + renderer** — add a tab panel `<div>`, a `render*()` JS function, and wire it into the `htmx:afterRequest` listener (match on `event.detail.pathInfo.requestPath`)
 4. **i18n** — add translation keys for the new tab to all three language objects (`en`, `de`, `es`) at the top of the `<script>` block
@@ -198,7 +216,8 @@ Alternatively, use `python-jose` for JWT validation if you have a non-Azure iden
 
 | Decision | Rationale |
 |----------|-----------|
-| Single `main.py` | Keeps the backend easy to read and deploy; split into modules when it outgrows ~400 lines |
+| One package per use case under `services/` | Each tab's models and routes stay together; `main.py` only wires them up |
 | htmx over React/Vue | No build step, no `node_modules`, trivially deployable; sufficient for a tool-internal portal |
+| Self-hosted htmx with SRI | No runtime dependency on a third-party CDN; the `integrity` hash makes the browser reject a modified file |
 | Mock data with `# TODO` | Makes the demo runnable without any infrastructure; the seams for real integration are explicit |
 | No ORM / DB | This portal is read-only against external systems; no local state to persist |
