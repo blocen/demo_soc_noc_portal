@@ -3,12 +3,14 @@ import binascii
 import logging
 import os
 import secrets
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from mcp_tools import mcp, mcp_app
 from services.cert.routes import router as cert_router
 from services.changefreeze.routes import router as changefreeze_router
 from services.dns.routes import router as dns_router
@@ -40,7 +42,15 @@ def _authorized(header: str | None) -> bool:
 
 _STATIC_DIR = Path(__file__).parent / "static"
 
-app = FastAPI(title="NetOps Portal")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # The mounted MCP app's own lifespan does not run under FastAPI, so start its session manager here.
+    async with mcp.session_manager.run():
+        yield
+
+
+app = FastAPI(title="NetOps Portal", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -59,6 +69,9 @@ async def basic_auth(request: Request, call_next):
 
 
 app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
+# MCP (Model Context Protocol) server at exactly /mcp, see mcp_tools.py. Its routes are added
+# directly rather than mounted, because a mount answers /mcp with a redirect to /mcp/.
+app.router.routes.extend(mcp_app.routes)
 app.include_router(firewall_router)
 app.include_router(logs_router)
 app.include_router(cert_router)
