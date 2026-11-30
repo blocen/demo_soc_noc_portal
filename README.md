@@ -31,7 +31,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-`tests/test_smoke.py` checks status codes only: Basic auth on every path (page, `/static/*`, `/docs`, `/openapi.json`, `/api/*`), every POST endpoint rejects or accepts an empty body without crashing, and every Swagger example returns 200. It does not check response content or the frontend. GitHub Actions (`.github/workflows/tests.yml`) runs it on every push and pull request, on Python 3.11 and 3.13.
+`tests/test_smoke.py` checks status codes only: Basic auth on every path (page, `/static/*`, `/docs`, `/openapi.json`, `/api/*`), every POST endpoint rejects or accepts an empty body without crashing, and every Swagger example returns 200. It does not check response content or the frontend. GitHub Actions (`.github/workflows/tests.yml`) runs it on every push and pull request, on Python 3.13.
 
 ---
 
