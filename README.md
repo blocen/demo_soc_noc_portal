@@ -24,6 +24,15 @@ uvicorn main:app --reload
 Open **http://localhost:8000** in your browser and log in with the demo credentials `demo` / `demo4umb`.
 Interactive API docs (Swagger UI with pre-populated examples) are available at **http://localhost:8000/docs**.
 
+### Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+`tests/test_smoke.py` checks status codes only: Basic auth on every path (page, `/static/*`, `/docs`, `/openapi.json`, `/api/*`), every POST endpoint rejects or accepts an empty body without crashing, and every Swagger example returns 200. It does not check response content or the frontend.
+
 ---
 
 ## Project Structure
@@ -32,6 +41,9 @@ Interactive API docs (Swagger UI with pre-populated examples) are available at *
 .
 ├── main.py              # App setup, Basic-auth middleware, router registration
 ├── requirements.txt
+├── requirements-dev.txt # + pytest
+├── pytest.ini
+├── tests/test_smoke.py  # Smoke tests (auth + every endpoint)
 ├── services/            # One package per use case
 │   ├── firewall/        #   models.py (Pydantic) + routes.py (APIRouter)
 │   ├── logs/

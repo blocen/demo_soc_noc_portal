@@ -10,6 +10,10 @@ pip install -r requirements.txt
 
 # Run dev server (hot-reload)
 uvicorn main:app --reload
+
+# Run smoke tests
+pip install -r requirements-dev.txt
+pytest
 ```
 
 Access at `http://localhost:8000` (demo login `demo` / `demo4umb`, override with `PORTAL_USER` / `PORTAL_PASSWORD`). Interactive API docs (Swagger UI with pre-populated examples) at `http://localhost:8000/docs`. No build step — frontend files are served as-is from `static/`.
@@ -51,7 +55,8 @@ To add a new tab:
 2. Add a tab entry in the sidebar nav in `index.html`
 3. Add a form section, a `render*()` JS function, and wire it into the `htmx:afterRequest` listener (match on `event.detail.pathInfo.requestPath`)
 4. Add i18n keys for the new tab to all three language objects (`en`, `de`, `es`)
-5. Update the endpoint table above and the Features table in `README.md`
+5. Add at least one `openapi_examples` entry: `tests/test_smoke.py` fails for a POST endpoint without one, and posts every example expecting 200
+6. Update the endpoint table above and the Features table in `README.md`
 
 ## Real Backend Integration Points
 

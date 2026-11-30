@@ -38,6 +38,8 @@ def _authorized(header: str | None) -> bool:
     return ok_user and ok_pass
 
 
+_STATIC_DIR = Path(__file__).parent / "static"
+
 app = FastAPI(title="NetOps Portal")
 
 
@@ -56,15 +58,12 @@ async def basic_auth(request: Request, call_next):
     return await call_next(request)
 
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
 app.include_router(firewall_router)
 app.include_router(logs_router)
 app.include_router(cert_router)
 app.include_router(changefreeze_router)
 app.include_router(dns_router)
-
-
-_STATIC_DIR = Path(__file__).parent / "static"
 
 
 @app.get("/", response_class=HTMLResponse)
