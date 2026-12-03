@@ -40,11 +40,13 @@ pytest
 ```
 .
 ├── main.py              # App setup, Basic-auth middleware, router registration
+├── mcp_tools.py         # MCP server: the lookups as read-only tools at /mcp
 ├── requirements.txt
 ├── requirements-dev.txt # + pytest
 ├── pytest.ini
 ├── .github/workflows/tests.yml  # CI: runs pytest on push / PR
 ├── tests/test_smoke.py  # Smoke tests (auth + every endpoint)
+├── tests/test_mcp.py    # MCP tests (auth + every Swagger example via its tool)
 ├── services/            # One package per use case
 │   ├── firewall/        #   models.py (Pydantic) + routes.py (APIRouter)
 │   ├── logs/
@@ -78,6 +80,36 @@ pytest
 
 ---
 
+## MCP Server (AI assistants)
+
+The same lookups are exposed as an [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server at **`/mcp`** (Streamable HTTP, stateless), so an AI assistant can chain them, e.g. *"Can 10.0.1.5 reach 10.0.2.10 on 443, and is a change freeze active?"* → `firewall_check` + `changefreeze_list`.
+
+| Tool | Same as |
+|------|---------|
+| `firewall_check` | `POST /api/firewall/check` |
+| `firewall_object` | `POST /api/firewall/object` |
+| `firewall_group` | `POST /api/firewall/group` |
+| `logs_query` | `POST /api/logs/query` |
+| `cert_lookup` | `POST /api/cert/lookup` |
+| `changefreeze_list` | `POST /api/changefreeze/list` |
+| `dns_resolve` | `POST /api/dns/resolve` |
+
+Each tool calls the REST route function, so both return the same data. All tools are marked read-only.
+
+Connect Claude Code (Basic auth goes in a header):
+
+```bash
+claude mcp add --transport http netops http://localhost:8000/mcp \
+  --header "Authorization: Basic $(printf 'demo:demo4umb' | base64)"
+```
+
+**Limits — read before pointing it at real backends:**
+- `/mcp` is behind the same Basic-auth middleware as every other path: one shared credential, no per-user authorization. An assistant holding it can query any user's VPN and AD (Active Directory) logs. Replace with SSO (single sign-on) and per-user authorization first (MCP's own auth model is OAuth 2.1).
+- Tool output contains text an attacker can control (DNS TXT records, certificate fields, log lines). That is a prompt-injection path into the assistant. Keep the tools read-only; do not add tools that change firewall rules or freeze windows without a human approval step.
+- The SDK's DNS-rebinding Host check is disabled (it only allows `localhost`); Basic auth is the protection.
+
+---
+
 ## Architecture
 
 **Backend** — `main.py` sets up the app, the auth middleware and the routers. Each use case lives in `services/<name>/` with its own `models.py` and `routes.py`. Every endpoint currently returns mock data; each function body contains a `# TODO` comment with example code for the real backend call. Pydantic models enforce input validation and document the API schema automatically.
@@ -90,7 +122,7 @@ pytest
 
 ## Connecting Real Backends
 
-All integration points are marked with `# TODO` in `main.py`. Recommended libraries:
+All integration points are marked with `# TODO` in `services/*/routes.py` (the MCP tools call the same functions, so wiring a backend there covers both). Recommended libraries:
 
 ### Firewall (Palo Alto Panorama)
 ```python

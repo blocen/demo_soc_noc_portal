@@ -32,6 +32,8 @@ Access at `http://localhost:8000` (demo login `demo` / `demo4umb`, override with
 
 All endpoints return **mock data** with `# TODO` markers for real backend wiring.
 
+**MCP server** (`mcp_tools.py`, MCP = Model Context Protocol): one read-only tool per endpoint, served at exactly `/mcp` (stateless Streamable HTTP, JSON responses) with the official `mcp` 2.x SDK (`MCPServer`, formerly `FastMCP`). Each tool calls the route function from `services/*/routes.py`, so there is one implementation. Tool argument names match the request model fields. Its routes are added to the FastAPI router (not mounted, which would redirect `/mcp` to `/mcp/`), so the Basic-auth middleware covers it; the session manager starts in `main.py`'s `lifespan`. Keep tools read-only.
+
 **Auth**: an HTTP middleware in `main.py` enforces Basic auth on **every** path, including `/static/*`, `/docs` and `/openapi.json`. Do not move it back to a route dependency: dependencies do not cover the `StaticFiles` mount or FastAPI's docs routes. There is no per-user authorization yet (see README "Authentication").
 
 **Frontend** (`static/index.html`): single-page app with seven tabs. Uses **htmx** (with the `json-enc` extension) to POST JSON to the API. Responses are JSON — *not* HTML fragments. An `htmx:afterRequest` event listener parses each response and dispatches to the matching render function (`renderFwCheck`, `renderFwObject`, `renderFwGroup`, `renderLogs`, `renderCert`, `renderFreeze`, `renderDns`), which build HTML via template strings and inject into the result `<div>`. Pass every value that comes from user input or the API through `esc()` before interpolating it into those templates. No frontend framework, no build step.
@@ -56,7 +58,8 @@ To add a new tab:
 3. Add a form section, a `render*()` JS function, and wire it into the `htmx:afterRequest` listener (match on `event.detail.pathInfo.requestPath`)
 4. Add i18n keys for the new tab to all three language objects (`en`, `de`, `es`)
 5. Add at least one `openapi_examples` entry: `tests/test_smoke.py` fails for a POST endpoint without one, and posts every example expecting 200
-6. Update the endpoint table above and the Features table in `README.md`
+6. Add a read-only MCP tool in `mcp_tools.py` (arguments named like the request model fields) and map the path in `TOOL_FOR_PATH` in `tests/test_mcp.py`, which fails for an endpoint without a tool and calls the tool with every example
+7. Update the endpoint table above, the Features table and the MCP tool table in `README.md`
 
 ## Real Backend Integration Points
 
