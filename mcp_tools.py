@@ -1,7 +1,7 @@
 """MCP (Model Context Protocol) server exposing the portal's lookups as read-only tools.
 
-Mounted at /mcp in main.py, so the Basic-auth middleware covers it like every
-other path. Each tool calls the same route function the REST API uses, so mock
+Its routes are added to the app at /mcp in main.py (not mounted), so the
+Basic-auth middleware covers it like every other path. Each tool calls the same route function the REST API uses, so mock
 data and (later) real backend wiring live in one place: services/*/routes.py.
 
 All tools are read-only. Do not add tools that change state (firewall rules,

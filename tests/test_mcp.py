@@ -257,3 +257,10 @@ def test_unknown_tool_is_rejected(client):
     assert r.status_code == 200
     body = r.json()
     assert "error" in body or body["result"]["isError"] is True
+
+
+def test_get_returns_405_instead_of_an_idle_stream(client):
+    # Stateless mode never sends on the GET SSE stream, so it must not be held open.
+    r = client.get("/mcp", headers={"Accept": "text/event-stream"}, auth=AUTH)
+    assert r.status_code == 405
+    assert r.headers["allow"] == "POST"

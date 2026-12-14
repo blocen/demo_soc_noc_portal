@@ -100,7 +100,7 @@ Connect Claude Code (Basic auth goes in a header):
 
 ```bash
 claude mcp add --transport http netops http://localhost:8000/mcp \
-  --header "Authorization: Basic $(printf 'demo:demo4umb' | base64)"
+  --header "Authorization: Basic $(printf 'demo:demo4umb' | base64 | tr -d '\n')"
 ```
 
 **Limits — read before pointing it at real backends:**

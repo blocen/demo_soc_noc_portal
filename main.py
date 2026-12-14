@@ -45,7 +45,7 @@ _STATIC_DIR = Path(__file__).parent / "static"
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # The mounted MCP app's own lifespan does not run under FastAPI, so start its session manager here.
+    # Only the MCP app's routes are added (see below), so its own lifespan never runs: start its session manager here.
     async with mcp.session_manager.run():
         yield
 
@@ -68,9 +68,17 @@ async def basic_auth(request: Request, call_next):
     return await call_next(request)
 
 
+async def _mcp_get_not_allowed(_request: Request) -> Response:
+    return Response(status_code=405, headers={"Allow": "POST"})
+
+
 app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
 # MCP (Model Context Protocol) server at exactly /mcp, see mcp_tools.py. Its routes are added
 # directly rather than mounted, because a mount answers /mcp with a redirect to /mcp/.
+# In stateless mode the server never sends anything on the GET (SSE, Server-Sent Events) stream, which
+# would only hold a connection open forever, so GET gets 405 as the MCP spec allows. Starlette picks
+# this route for GET only; other methods fall through to the MCP route below.
+app.router.add_route("/mcp", _mcp_get_not_allowed, methods=["GET"], include_in_schema=False)
 app.router.routes.extend(mcp_app.routes)
 app.include_router(firewall_router)
 app.include_router(logs_router)
