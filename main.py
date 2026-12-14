@@ -21,7 +21,7 @@ log = logging.getLogger("netops")
 
 # Demo credentials. Override with PORTAL_USER / PORTAL_PASSWORD for any hosted
 # instance: the defaults are public (they are in this repo).
-_DEMO_USER, _DEMO_PASSWORD = "demo", "demo4umb"
+_DEMO_USER, _DEMO_PASSWORD = "demo", "demo4you"
 PORTAL_USER = os.getenv("PORTAL_USER", _DEMO_USER)
 PORTAL_PASSWORD = os.getenv("PORTAL_PASSWORD", _DEMO_PASSWORD)
 if (PORTAL_USER, PORTAL_PASSWORD) == (_DEMO_USER, _DEMO_PASSWORD):

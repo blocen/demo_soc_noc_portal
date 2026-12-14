@@ -16,7 +16,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Access at `http://localhost:8000` (demo login `demo` / `demo4umb`, override with `PORTAL_USER` / `PORTAL_PASSWORD`). Interactive API docs (Swagger UI with pre-populated examples) at `http://localhost:8000/docs`. No build step — frontend files are served as-is from `static/`.
+Access at `http://localhost:8000` (demo login `demo` / `demo4you`, override with `PORTAL_USER` / `PORTAL_PASSWORD`). Interactive API docs (Swagger UI with pre-populated examples) at `http://localhost:8000/docs`. No build step — frontend files are served as-is from `static/`.
 
 ## Architecture
 

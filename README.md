@@ -21,7 +21,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-Open **http://localhost:8000** in your browser and log in with the demo credentials `demo` / `demo4umb`.
+Open **http://localhost:8000** in your browser and log in with the demo credentials `demo` / `demo4you`.
 Interactive API docs (Swagger UI with pre-populated examples) are available at **http://localhost:8000/docs**.
 
 ### Tests
@@ -100,7 +100,7 @@ Connect Claude Code (Basic auth goes in a header):
 
 ```bash
 claude mcp add --transport http netops http://localhost:8000/mcp \
-  --header "Authorization: Basic $(printf 'demo:demo4umb' | base64 | tr -d '\n')"
+  --header "Authorization: Basic $(printf 'demo:demo4you' | base64 | tr -d '\n')"
 ```
 
 **Limits — read before pointing it at real backends:**
@@ -219,7 +219,7 @@ TENANT_ID=
 
 The demo protects **every path** (the page, `/api/*`, `/static/*`, `/docs`, `/openapi.json`) with HTTP Basic auth, implemented as a middleware in `main.py`. A middleware is used because route dependencies do not cover mounted static files or FastAPI's built-in docs routes.
 
-The default credentials (`demo` / `demo4umb`) are public. For any hosted instance, override them:
+The default credentials (`demo` / `demo4you`) are public. For any hosted instance, override them:
 
 ```bash
 export PORTAL_USER=...
