@@ -24,7 +24,7 @@ HEADERS = {"Accept": "application/json, text/event-stream", "MCP-Protocol-Versio
 
 @pytest.fixture(scope="module")
 def client():
-    # Context manager runs the lifespan, which starts the MCP session manager (once per process).
+    # Context manager runs the lifespan, which starts an MCP session manager.
     with TestClient(main.app) as c:
         yield c
 
@@ -264,3 +264,29 @@ def test_get_returns_405_instead_of_an_idle_stream(client):
     r = client.get("/mcp", headers={"Accept": "text/event-stream"}, auth=AUTH)
     assert r.status_code == 405
     assert r.headers["allow"] == "POST"
+
+
+def test_app_can_start_twice():
+    # A session manager can run only once; each lifespan must get a new one.
+    for _ in range(2):
+        with TestClient(main.app) as c:
+            assert _rpc(c, "tools/list").status_code == 200
+
+
+def _limits(schema):
+    """An input schema without labels: types, constraints, enums (order-free), defaults, required."""
+    props = {
+        name: {k: sorted(v) if k == "enum" else v for k, v in prop.items() if k not in ("title", "description")}
+        for name, prop in schema["properties"].items()
+    }
+    return props, set(schema.get("required", []))
+
+
+@pytest.mark.parametrize("path,name", TOOL_FOR_PATH.items())
+def test_tool_limits_match_request_model(client, tools, path, name):
+    # The limits (port range, days, enum values, defaults) are written in both the tool
+    # signature and the request model; this fails as soon as the two drift apart.
+    spec = client.get("/openapi.json", auth=AUTH).json()
+    ref = spec["paths"][path]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"]
+    model_schema = spec["components"]["schemas"][ref.rsplit("/", 1)[-1]]
+    assert _limits(tools[name]["inputSchema"]) == _limits(model_schema)

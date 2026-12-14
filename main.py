@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from mcp_tools import mcp, mcp_app
+from mcp_tools import mcp_endpoint, mcp_lifespan
 from services.cert.routes import router as cert_router
 from services.changefreeze.routes import router as changefreeze_router
 from services.dns.routes import router as dns_router
@@ -45,8 +45,7 @@ _STATIC_DIR = Path(__file__).parent / "static"
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Only the MCP app's routes are added (see below), so its own lifespan never runs: start its session manager here.
-    async with mcp.session_manager.run():
+    async with mcp_lifespan():
         yield
 
 
@@ -73,13 +72,13 @@ async def _mcp_get_not_allowed(_request: Request) -> Response:
 
 
 app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
-# MCP (Model Context Protocol) server at exactly /mcp, see mcp_tools.py. Its routes are added
-# directly rather than mounted, because a mount answers /mcp with a redirect to /mcp/.
+# MCP (Model Context Protocol) server at exactly /mcp, see mcp_tools.py. Added as a route
+# rather than mounted, because a mount answers /mcp with a redirect to /mcp/.
 # In stateless mode the server never sends anything on the GET (SSE, Server-Sent Events) stream, which
 # would only hold a connection open forever, so GET gets 405 as the MCP spec allows. Starlette picks
 # this route for GET only; other methods fall through to the MCP route below.
 app.router.add_route("/mcp", _mcp_get_not_allowed, methods=["GET"], include_in_schema=False)
-app.router.routes.extend(mcp_app.routes)
+app.router.add_route("/mcp", mcp_endpoint, include_in_schema=False)
 app.include_router(firewall_router)
 app.include_router(logs_router)
 app.include_router(cert_router)

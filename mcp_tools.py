@@ -1,6 +1,6 @@
 """MCP (Model Context Protocol) server exposing the portal's lookups as read-only tools.
 
-Its routes are added to the app at /mcp in main.py (not mounted), so the
+It is served at /mcp by a route in main.py (not a mount), so the
 Basic-auth middleware covers it like every other path. Each tool calls the same route function the REST API uses, so mock
 data and (later) real backend wiring live in one place: services/*/routes.py.
 
@@ -10,12 +10,15 @@ attacker can control (DNS TXT records, certificate fields, log lines), which
 can try to steer the model that reads it.
 """
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp_types import ToolAnnotations
 from pydantic import Field
+from starlette.types import Receive, Scope, Send
 
 from services.cert.models import CertLookupRequest, CertLookupResponse
 from services.cert.routes import cert_lookup
@@ -116,9 +119,37 @@ async def dns_resolve_tool(
 # The SDK's DNS-rebinding Host check is off because it only allows localhost and
 # would break any hosted instance; the Basic-auth middleware in main.py is what
 # protects /mcp (a rebinding page has no credentials for this origin).
-mcp_app = mcp.streamable_http_app(
-    streamable_http_path="/mcp",
-    stateless_http=True,
-    json_response=True,
-    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
-)
+def _new_session_manager() -> None:
+    """Give `mcp` a fresh session manager (the Starlette app the SDK also returns is not used)."""
+    mcp.streamable_http_app(
+        streamable_http_path="/mcp",
+        stateless_http=True,
+        json_response=True,
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    )
+
+
+@asynccontextmanager
+async def mcp_lifespan() -> AsyncIterator[None]:
+    """Run an MCP session manager for one app lifespan.
+
+    A session manager can run only once, so each lifespan (each server start, each
+    `with TestClient(app)`) gets a new one instead of reusing the previous one.
+    """
+    _new_session_manager()
+    async with mcp.session_manager.run():
+        yield
+
+
+class _MCPEndpoint:
+    """ASGI endpoint for /mcp: hands each request to the current lifespan's session manager.
+
+    A class instance rather than a function, because Starlette treats a function
+    endpoint as a request/response handler instead of a raw ASGI app.
+    """
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        await mcp.session_manager.asgi_app(scope, receive, send)
+
+
+mcp_endpoint = _MCPEndpoint()
