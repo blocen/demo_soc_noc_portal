@@ -1,3 +1,4 @@
 fastapi[standard]
 uvicorn[standard]
 python-multipart
+mcp>=2.3,<3
